@@ -57,6 +57,23 @@ Standard leaves sudo, SSH, firewall and AppArmor policy alone. Screens still sha
 
 Guided mode asks about pending risks. In scripts, repeat `--approve` for each one you accept. For example, preview the effect of allowing the PC to stay awake with `t3ossimilator plan --approve always-on`. The other approvals are `remote-installers`, `vendor-repos`, `restarts`, `network-exposure`, `security-sudo`, `security-ssh`, `security-firewall` and `security-userns`. Unapproved steps wait. Other steps can proceed. **Saved approvals carry forward.** Read the [security choices](docs/SECURITY-CHOICES.md).
 
+## What’s missing
+
+Of 39 t3os features, 33 or 34 are covered, depending on the distribution. This is what you don’t get.
+
+| Gap | Where | What it means |
+|---|---|---|
+| Separate disk volumes for `/home` and T3 Code’s data | Everywhere | Your disk keeps its layout. A full `/home` can stop T3 Code. Git worktrees aren’t free copies on ext4. |
+| Newer kernel with an automatic fallback | Debian, Ubuntu | You keep your kernel. Very new hardware may need a newer one from Debian backports or Ubuntu’s `linux-generic-hwe-22.04`. |
+| `t3os` command | Everywhere | No release notices, known-problems guide or feedback command. Its update steps assume a PC that t3os installed. The read-only `t3os-doctor` is included. |
+| Google Chrome | Arch | You get Chromium. Chrome is only in the AUR. |
+| Graphics card support on agent screens | Ubuntu 22.04 | Its TigerVNC is too old, so screens draw on the processor. |
+| Swap file | Btrfs systems | The swap module skips Btrfs, where a swap file blocks snapshots. |
+
+The t3os USB installer and its look are left out on purpose. Nothing tells you about a new t3ossimilator version either. Run the one-line installer again to get the latest release.
+
+Real hardware, encrypted, LVM and RAID disks, a full Omarchy desktop and signing in to services are [untested](docs/TESTED.md#what-was-not-tested). [See every feature and difference](docs/PARITY.md).
+
 ## Check access and undo changes
 
 If SSH or firewall settings change, keep your session open. Test a **new SSH connection** and run `sudo t3ossimilator confirm` there. By default a timer attempts to undo those changes after five minutes. **It does not survive a restart.**
