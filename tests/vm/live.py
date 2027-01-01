@@ -99,6 +99,8 @@ class LiveTest:
         vm = VM(name or f"{distro}-pc", images() / IMAGES[distro], self.work / (name or distro), port, memory=1500)
         vm.start()
         vm.ssh("cloud-init status --wait", timeout=300)
+        if distro == "arch":  # an old package list asks for packages that the servers no longer have
+            vm.ssh("pacman-key --init; pacman-key --populate; pacman -Syu --noconfirm --noprogressbar; pacman -Scc --noconfirm", timeout=900)
         vm.ssh("install -o dev -g dev -d /home/dev/work; head -c 3000000 /dev/urandom >/home/dev/work/data.bin; chown dev: /home/dev/work/data.bin; echo 'alias mine=1' >>/home/dev/.bashrc; sync")
         vm.before = self.files(vm)
         vm.stop()

@@ -26,6 +26,8 @@ The image has no firmware for Wi-Fi cards: use a cable or your phone's USB tethe
 2. An encrypted disk asks for its passphrase. Without it, that disk is skipped.
 3. You see each installed system: name, host name, users, disk, and when it was last used.
 4. Choose its number, and **type its host name**. Anything else goes back.
+   On Arch and Omarchy, update the system first if it was off for some weeks: choose "a shell in the system", and run `pacman -Syu`.
+   The servers keep only the newest packages, and this program never does a partial upgrade.
 5. Choose "refit", "only show", "undo an earlier refit" or "a shell in the system".
 6. The questions are the same as on a running PC: modules, each risk, slimming, then the full list of changes, then a yes.
 7. Remove the stick and start the PC. A service finishes what needs the running system, such as T3 Code and the tools in the home folder.

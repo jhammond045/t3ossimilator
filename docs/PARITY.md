@@ -253,7 +253,7 @@ Each fix is installed only when the PC has that device.
 <a id="wifi-power"></a>
 ### Wi-Fi without power saving
 
-A setting of NetworkManager if the PC has that, and a udev rule if not. t3os does it with networkd-dispatcher. Needs `always-on`, and counts after a restart. Tested with a simulated card, not a real one.
+A udev rule, and a setting of NetworkManager if the PC has that. t3os does it with networkd-dispatcher. Needs `always-on`, and counts after a restart. Tested with a simulated card, not a real one.
 
 - Tests: `wifi` (tests/vm)
 - Files of t3os: `etc/networkd-dispatcher/routable.d/50-t3os-wifi-powersave`

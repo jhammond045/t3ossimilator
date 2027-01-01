@@ -232,7 +232,7 @@ title = "Wi-Fi without power saving"
 modules = ["wifi-full-power"]
 upstream = ["etc/networkd-dispatcher/routable.d/50-t3os-wifi-powersave"]
 status = { all = "adapted" }
-difference = "A setting of NetworkManager if the PC has that, and a udev rule if not. t3os does it with networkd-dispatcher. Needs `always-on`, and counts after a restart. Tested with a simulated card, not a real one."
+difference = "A udev rule, and a setting of NetworkManager if the PC has that. t3os does it with networkd-dispatcher. Needs `always-on`, and counts after a restart. Tested with a simulated card, not a real one."
 tests = ["wifi"]
 
 [[feature]]

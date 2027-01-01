@@ -291,15 +291,15 @@ def wifi_full_power(b: Build):
     # The live USB runs on the same PC, so its cards are the right ones too.
     if not Target().glob("/sys/class/net/*/phy80211"):
         return
+    # Both: NetworkManager sets its own value when it connects, and it does not do that when iwd or networkd has the card.
     if b.target.exists("/etc/NetworkManager"):
         # It sorts after default-wifi-powersave-on.conf of Ubuntu, and the last one counts.
         yield File(id="networkmanager", path="/etc/NetworkManager/conf.d/zz-t3os-wifi-powersave.conf", restart=True,
                    content=b"# Written by t3ossimilator. 2 turns Wi-Fi power saving off.\n[connection]\nwifi.powersave=2\n")
-    else:
-        yield Install(id="iw", names=["iw"])
-        iw = "/usr/bin/iw" if b.distro.family == "pacman" else "/usr/sbin/iw"
-        yield File(id="udev", path="/etc/udev/rules.d/90-t3os-wifi-powersave.rules", after=("udev",), restart=True,
-                   content=f'# Written by t3ossimilator. Wi-Fi cards start without power saving.\nACTION=="add", SUBSYSTEM=="net", ENV{{DEVTYPE}}=="wlan", RUN+="{iw} dev $name set power_save off"\n'.encode())
+    yield Install(id="iw", names=["iw"])
+    iw = "/usr/bin/iw" if b.distro.family == "pacman" else "/usr/sbin/iw"
+    yield File(id="udev", path="/etc/udev/rules.d/90-t3os-wifi-powersave.rules", after=("udev",), restart=True,
+               content=f'# Written by t3ossimilator. Wi-Fi cards start without power saving.\nACTION=="add", SUBSYSTEM=="net", ENV{{DEVTYPE}}=="wlan", RUN+="{iw} dev $name set power_save off"\n'.encode())
 
 
 @module("tmp-on-disk", "/tmp on the disk", "Builds do not fill the memory with files in /tmp.", "Counts after the next restart.", STANDARD)

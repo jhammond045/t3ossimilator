@@ -16,7 +16,7 @@ RELEASES = {
     "debian": 'ID=debian\nVERSION_ID="13"\nVERSION_CODENAME=trixie\nPRETTY_NAME="Debian GNU/Linux 13 (trixie)"\n',
     "ubuntu": 'ID=ubuntu\nID_LIKE=debian\nVERSION_ID="22.04"\nVERSION_CODENAME=jammy\nPRETTY_NAME="Ubuntu 22.04.5 LTS"\n',
     "arch": 'ID=arch\nPRETTY_NAME="Arch Linux"\n',
-    "omarchy": 'ID=omarchy\nID_LIKE=arch\nVERSION_ID=4.6.1\nPRETTY_NAME="Omarchy"\n',
+    "omarchy": 'ID=omarchy\nID_LIKE=arch\nVERSION_ID=4.6.3\nPRETTY_NAME="Omarchy"\n',
     "mint": 'ID=linuxmint\nID_LIKE="ubuntu debian"\nVERSION_ID="22"\nPRETTY_NAME="Linux Mint 22"\n',
     "fedora": 'ID=fedora\nVERSION_ID=43\nPRETTY_NAME="Fedora 43"\n',
 }

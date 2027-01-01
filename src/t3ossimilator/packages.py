@@ -208,7 +208,7 @@ class Pacman(Backend):
             if "404" in text or "failed retrieving" in text or "target not found" in text:
                 raise Problem("pacman cannot download packages that fit the local package list. Update the whole system "
                               "first (`omarchy update` on Omarchy, `pacman -Syu` on Arch), and run this again. "
-                              "t3ossimilator never does a partial upgrade.\n" + "\n".join(text.strip().splitlines()[-5:]))
+                              "t3ossimilator never does a partial upgrade.\n" + "\n".join([line for line in text.splitlines() if line.startswith(("error:", "warning:"))][-5:]))
             raise Problem("pacman failed:\n" + "\n".join(text.strip().splitlines()[-12:]))
 
     @remembered

@@ -1,6 +1,6 @@
 inherits = "arch"
 name = "Omarchy"
-tested = ["4.6.1"]
+tested = ["4.6.3"]
 protected = [
   "omarchy", "omarchy-settings", "omarchy-keyring", "omarchy-boot*", "omarchy-security-functions", "omarchy-nvim", "omarchy-power-profiles-daemon", "linux-omarchy*",
   "systemd-boot-omarchy*", "hyprland*", "quickshell", "uwsm", "greetd", "sway", "seatd", "pipewire*", "wireplumber", "xdg-desktop-portal*", "gnome-keyring", "foot",
