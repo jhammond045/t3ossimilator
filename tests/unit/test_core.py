@@ -76,6 +76,13 @@ class Files(PC):
         self.assertEqual(self.undo(run), "")
         self.assertEqual(self.get("/home/dev/.bashrc"), "alias a=b\nalias c=d\n")
 
+    def test_block_in_markdown(self):
+        self.put("/etc/notes.md", "# Mine\n")
+        run = self.do(actions.Block(id="n", path="/etc/notes.md", content=b"@/etc/x.md", comment="<!--"))
+        self.assertEqual(self.get("/etc/notes.md"), "# Mine\n<!-- >>> t3ossimilator n -->\n@/etc/x.md\n<!-- <<< t3ossimilator n -->\n")
+        self.undo(run)
+        self.assertEqual(self.get("/etc/notes.md"), "# Mine\n")
+
     def test_json_keeps_settings(self):
         self.put("/etc/s.json", '{"model": "x", "env": {"A": "1"}, "deny": ["a"]}')
         self.do(actions.Json(id="j", path="/etc/s.json", settings={"model": "y", "env": {"A": "2", "B": "3"}, "deny": ["b"]}))
@@ -149,6 +156,12 @@ class Runs(PC):
             self.assertFalse([s for s in plan.todo if s.module == name], name)
             self.assertEqual({r for s in plan.waiting for r in s.risks}, {risk})
             self.assertTrue([s for s in self.engine(enable=[name], approve=[risk]).plan().todo if s.module == name])
+
+    def test_desktop_tools_wait_for_claude_in_the_same_run(self):
+        def test(**config):
+            return next(s.action.test for s in self.engine(enable=["screens", "agents"], **config).plan().steps if s.action.id == "claude-mcp")
+        self.assertIn("! command -v claude", test())
+        self.assertNotIn("! command -v claude", test(approve=["remote-installers"]))
 
     def test_default_changes_no_security_setting(self):
         for preset in ("minimal", "standard"):

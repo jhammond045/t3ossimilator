@@ -141,7 +141,8 @@ class Block(File):
     comment: str = "#"
 
     def marks(self) -> tuple[str, str]:
-        return (f"{self.comment} >>> t3ossimilator {self.id}", f"{self.comment} <<< t3ossimilator {self.id}")
+        end = " -->" if self.comment == "<!--" else ""
+        return (f"{self.comment} >>> t3ossimilator {self.id}{end}", f"{self.comment} <<< t3ossimilator {self.id}{end}")
 
     def wanted(self, ctx: Context, old: "bytes | None") -> bytes:
         start, end = self.marks()

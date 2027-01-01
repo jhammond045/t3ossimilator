@@ -67,7 +67,8 @@ def tar(files: dict, when: int, prefix: str = "") -> bytes:
 
 
 def deb(program: bytes, when: int) -> bytes:
-    docs = {f"usr/share/doc/t3ossimilator/{n}": ((ROOT / n).read_bytes(), 0o644) for n in DOCS if (ROOT / n).exists()}
+    docs = {f"usr/share/doc/t3ossimilator/{n}": ((ROOT / n).read_bytes(), 0o644) for n in DOCS if n != "CHANGELOG.md"}
+    docs["usr/share/doc/t3ossimilator/changelog.gz"] = (gzip.compress((ROOT / "CHANGELOG.md").read_bytes(), 9, mtime=when), 0o644)
     docs["usr/share/doc/t3ossimilator/copyright"] = ((ROOT / "packaging/debian-copyright").read_bytes(), 0o644)
     files = {"usr/bin/t3ossimilator": (program, 0o755), **docs}
     size = sum(len(data) for data, _ in files.values()) // 1024

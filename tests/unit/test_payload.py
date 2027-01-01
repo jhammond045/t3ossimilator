@@ -107,6 +107,17 @@ class Live(PC):
         (self.root / "swapfile").write_bytes(b"\0" * 4086 + b"S1SUSPEND\0")
         self.assertIn("/swapfile", live.hibernated([], self.root))
 
+    def test_disks_below_a_partition(self):
+        import json
+        from types import SimpleNamespace
+        from unittest import mock
+        luks = {"path": "/dev/mapper/x", "children": []}
+        tree = {"blockdevices": [{"path": "/dev/sda", "children": [{"path": "/dev/sda1"}, {"path": "/dev/sda2", "children": [luks]}]}, {"path": "/dev/sdb", "children": [luks]}]}
+        with mock.patch.object(live, "sh", lambda *a, **k: self.assertIn("NAME", a[a.index("-o") + 1]) or SimpleNamespace(stdout=json.dumps(tree))):
+            found = {d["path"]: [x["path"] for x in d["disks"]] for d in live.block_devices()}
+        self.assertEqual(found["/dev/sda1"], ["/dev/sda"])
+        self.assertEqual(found["/dev/mapper/x"], ["/dev/sda", "/dev/sdb"])
+
     def test_describe(self):
         d = {"path": "/dev/vda1", "fstype": "ext4", "uuid": "u", "size": "1", "disks": []}
         system = live.describe(d, "", self.root)

@@ -37,14 +37,18 @@ class Console:
             except OSError:
                 time.sleep(0.1)
         self.socket.settimeout(1)
-        self.all, self.at = "", 0
+        self.all, self.part, self.at = "", "", 0
 
     def read(self) -> bool:
         try:
             data = self.socket.recv(65536)
         except socket.timeout:
             return True
-        self.all += ANSI.sub("", data.decode(errors="replace"))
+        # A serial line brings a few bytes at a time, so a color code can arrive in parts.
+        text = self.part + data.decode(errors="replace")
+        cut = re.search(r"\x1b(?:\[[0-9;?]*|[()])?$", text)
+        text, self.part = (text[:cut.start()], text[cut.start():]) if cut else (text, "")
+        self.all += ANSI.sub("", text)
         return bool(data)
 
     def expect(self, *patterns: str, timeout: int = 120) -> int:
@@ -245,13 +249,15 @@ class LiveTest:
     def encrypted(self) -> None:
         pc = self.system("arch", 2304)
         target = self.work / "encrypted.qcow2"
-        subprocess.run(["qemu-img", "create", "-qf", "qcow2", str(target), "20G"], check=True)
+        # Partitions are made here: the stick has no tool for that.
+        raw = self.work / "encrypted.raw"
+        subprocess.run(f"truncate -s 20G '{raw}' && printf 'label: gpt\\n,512M,U\\n,,L\\n' | sfdisk -q '{raw}' && qemu-img convert -O qcow2 '{raw}' '{target}' && rm '{raw}'", shell=True, check=True)
         console = self.boot([pc.disk, target])
         console.expect("Number of the system to refit", timeout=240)
         console.type("q")
         console.expect("This is a shell")
         # The live system's own shell copies the system to an encrypted disk, laid out as Omarchy and archinstall do it.
-        code, text = console.shell(r"""set -e; printf secret >/tmp/pass; printf 'label: gpt\n,512M,U\n,,L\n' | sfdisk -q /dev/vdb; mkfs.vfat -n BOOT /dev/vdb1 >/dev/null; """
+        code, text = console.shell(r"""set -e; printf secret >/tmp/pass; mkfs.vfat -n BOOT /dev/vdb1 >/dev/null; """
                                    r"""cryptsetup luksFormat -q --pbkdf-memory 65536 --key-file /tmp/pass /dev/vdb2; cryptsetup open --key-file /tmp/pass /dev/vdb2 making; """
                                    r"""mkfs.btrfs -q /dev/mapper/making; mkdir -p /mnt/new /mnt/old; mount /dev/mapper/making /mnt/new; for s in @ @home @log @pkg; do btrfs -q subvolume create /mnt/new/$s; done; set +e; echo made""", timeout=180)
         self.check("an encrypted disk with subvolumes is made", "made" in text, text, must=True)

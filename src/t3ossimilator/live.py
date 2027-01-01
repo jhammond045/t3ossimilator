@@ -59,7 +59,7 @@ class System:
 # -------------------------------------------------------------------- look
 def block_devices() -> list[dict]:
     """Every block device once, with the disks below it."""
-    tree = json.loads(sh("lsblk", "-J", "-b", "-o", "PATH,TYPE,FSTYPE,SIZE,UUID,MODEL,SERIAL,TRAN,MOUNTPOINTS", check=True).stdout)
+    tree = json.loads(sh("lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,FSTYPE,SIZE,UUID,MODEL,SERIAL,TRAN,MOUNTPOINTS", check=True).stdout)
     found: dict[str, dict] = {}
 
     def walk(node: dict, disks: list) -> None:

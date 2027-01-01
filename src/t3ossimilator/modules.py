@@ -218,7 +218,7 @@ def agent_notes(b: Build):
     yield upstream("usr/local/bin/t3os-doctor", why="The doctor of t3os. It only reads")
     claude = "/etc/claude-code/CLAUDE.md"
     if b.target.exists(claude) and not b.target.path(claude).is_symlink():
-        yield Block(id="claude-notes", path=claude, content=b"@/etc/t3os/AGENTS.md", comment="<!-- -->")
+        yield Block(id="claude-notes", path=claude, content=b"@/etc/t3os/AGENTS.md", comment="<!--")
     else:
         yield Link(id="claude-notes", path=claude, to="/etc/t3os/AGENTS.md")
     hook = ('case "$CLAUDE_ENV_FILE" in */session-env/*/sessionstart-hook-*.sh) '
@@ -498,8 +498,10 @@ def screens(b: Build):
     yield Unit(id="services", names=SCREEN_UNITS, scope="global", start=False)
     yield user_start(b, "start", SCREEN_UNITS)
     mcp = "/usr/bin/python3 /usr/local/lib/t3os/desktop_mcp.py"
+    # The same run can install Claude Code before this step, so "it is not there" is no reason to skip it.
+    coming = "agents" in selected(b.config) and "remote-installers" in b.config.approve
     yield Command(id="claude-mcp", user=b.user, online=True, optional=True, why="Gives Claude Code the desktop tools",
-                  test='export PATH="$HOME/.local/bin:$PATH"; ! command -v claude >/dev/null || grep -q desktop_mcp.py ~/.claude.json 2>/dev/null',
+                  test='export PATH="$HOME/.local/bin:$PATH"; ' + ("" if coming else "! command -v claude >/dev/null || ") + "grep -q desktop_mcp.py ~/.claude.json 2>/dev/null",
                   do=f'export PATH="$HOME/.local/bin:$PATH"; claude mcp add --scope user desktop -- {mcp}',
                   undo='export PATH="$HOME/.local/bin:$PATH"; claude mcp remove --scope user desktop')
     config = b.target.text(b.home(".codex/config.toml"))

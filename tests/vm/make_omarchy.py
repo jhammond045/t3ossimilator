@@ -41,6 +41,7 @@ rm -rf /root/k /root/keyring.pkg
 # The next start is a new PC again
 cloud-init clean --logs --machine-id; rm -f /etc/ssh/ssh_host_*; userdel -r dev || true; rm -f /root/.ssh/authorized_keys
 fstrim -av; sync
+systemd-run --on-active=3 systemctl poweroff  # from inside: the key for SSH is gone
 """
 
 
@@ -58,7 +59,6 @@ def main() -> None:
             sys.exit(1)
         if "userdel" not in part:
             vm.reboot()  # ufw needs the modules of the new kernel
-    vm.ssh("systemctl poweroff", timeout=15)
     vm.process.wait(400)
     part = out.with_suffix(".part")
     subprocess.run(["qemu-img", "convert", "-c", "-O", "qcow2", str(vm.disk), str(part)], check=True)
