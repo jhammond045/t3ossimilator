@@ -17,6 +17,12 @@ if printf '%s\n' "$@" | grep -q '^omarchy:' && [[ ! -s $images/omarchy.qcow2 ]];
   docker run --rm --device /dev/kvm --tmpfs /tmp -v "$root/tests/vm:/vm:ro" -v "$images:/images" --mount type=volume,dst=/work t3ossimilator-bench python3 -u /vm/make_omarchy.py
 fi
 one() {
+  # Other work on this PC comes first: wait until the machine fits in the free memory.
+  local need=$((${MEMORY:-2048} + 1200)) told=
+  while (($(awk '/^MemAvailable/ { print int($2 / 1024) }' /proc/meminfo) < need)); do
+    [[ -n $told ]] || echo "$1 waits for $need MB of free memory" >&2
+    told=1; sleep 15
+  done
   docker run --rm --device /dev/kvm --tmpfs /tmp -e MEMORY="${MEMORY:-2048}" \
     -v "$root/tests/vm:/vm:ro" -v "$root/dist:/dist:ro" -v "$images:/images:ro" \
     -v "$root/build/vm-results:/results" --mount type=volume,dst=/work t3ossimilator-bench \

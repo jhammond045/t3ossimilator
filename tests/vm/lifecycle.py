@@ -218,14 +218,17 @@ class Test:
         manager = self.distro == "ubuntu"
         prepare = {"ubuntu": "apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y linux-modules-extra-$(uname -r) network-manager hostapd iw >/dev/null 2>&1",
                    "debian": "apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y iw >/dev/null 2>&1"}.get(self.distro, "pacman -S --noconfirm --needed iw >/dev/null 2>&1")
+        if not manager:  # many real cards start with power saving on, and the simulated ones do not
+            prepare += '; echo \'ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="\'$(command -v iw)\' dev $name set power_save on"\' >/etc/udev/rules.d/10-test-card.rules; udevadm control --reload'
         self.run("prepare simulated Wi-Fi cards", f"{prepare}; echo mac80211_hwsim >/etc/modules-load.d/hwsim.conf; modprobe mac80211_hwsim radios=2 && sleep 2 && ls -d /sys/class/net/*/phy80211", must=True)
         card = "card=$(ls -d /sys/class/net/*/phy80211 | head -1 | cut -d/ -f5); other=$(ls -d /sys/class/net/*/phy80211 | tail -1 | cut -d/ -f5); "
         ready = card + "sleep 3; "
         if manager:  # it sets this when it connects, so there has to be a network
             ready += ("nmcli device set $other managed no; printf 'interface=%s\\nssid=refit\\nchannel=1\\nhw_mode=g\\n' $other >/tmp/ap.conf; pkill hostapd; hostapd -B /tmp/ap.conf >/dev/null; "
                       "nmcli -t connection show refit >/dev/null 2>&1 || nmcli connection add type wifi ifname $card con-name refit ssid refit ipv4.method link-local ipv6.method disabled >/dev/null; "
-                      "for i in $(seq 20); do nmcli -w 20 connection up refit >/dev/null 2>&1 && break; sleep 2; done; ")
+                      "for i in $(seq 5); do nmcli -w 20 connection up refit && break; sleep 2; done; nmcli -t -f DEVICE,STATE device; journalctl -u NetworkManager -n 12 --no-pager -o cat >&2; ")
         look = ready + "iw dev $card get power_save"
+        self.vm.reboot()  # a NetworkManager that was just installed does not take the cards
         before = self.vm.ssh(look, timeout=300)
         self.check("the card saves power before", "Power save: on" in before.stdout, before.stdout + before.stderr)
         self.run("nothing without the approval", f"{T} apply --user dev --preset none --enable wifi-full-power --yes", (3,))
