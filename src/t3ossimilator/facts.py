@@ -52,13 +52,12 @@ def ssh_ports(target: Target) -> list[int]:
     ports |= {int(p) for text in texts for p in re.findall(r"^\s*ListenAddress\s+\S+:(\d+)\s*$", text, re.M | re.I)}
     for path in target.glob("/etc/systemd/system/ssh*.socket.d/*.conf") + target.glob("/etc/systemd/system/ssh*.socket"):
         ports |= {int(p) for p in re.findall(r"^\s*ListenStream\s*=\s*(?:\S*:)?(\d+)\s*$", target.text(path), re.M)}
-    if not target.offline:
-        for line in target.run("ss", "-Htlnp").out.splitlines():  # names of processes only as root
-            if "sshd" in line and (match := re.search(r":(\d+)\s", line)):
-                ports.add(int(match[1]))
-        connection = os.environ.get("SSH_CONNECTION", "").split()
-        if len(connection) == 4:
-            ports.add(int(connection[3]))
+    for line in target.run("ss", "-Htlnp").out.splitlines():  # names of processes only as root
+        if "sshd" in line and (match := re.search(r":(\d+)\s", line)):
+            ports.add(int(match[1]))
+    connection = os.environ.get("SSH_CONNECTION", "").split()
+    if len(connection) == 4:
+        ports.add(int(connection[3]))
     return sorted(ports or {22})
 
 
@@ -69,7 +68,7 @@ def firewall(target: Target) -> str:
     for name in ("firewalld", "nftables", "iptables", "netfilter-persistent", "shorewall"):
         if target.glob(f"/etc/systemd/system/*.wants/{name}.service"):
             return name
-    if not target.offline and os.geteuid() == 0:
+    if os.geteuid() == 0:
         ruleset = target.run("nft", "list", "ruleset").out
         table = ""
         for line in ruleset.splitlines():

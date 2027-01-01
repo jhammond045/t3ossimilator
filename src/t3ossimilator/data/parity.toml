@@ -8,7 +8,7 @@
 #         native   the distribution has it by itself
 #         none     does not apply there
 #         gap      t3os has it and t3ossimilator does not
-# tests: scenarios of tests/vm/lifecycle.py and tests/vm/live.py, or files of tests/unit
+# tests: scenarios of tests/vm/lifecycle.py, or files of tests/unit
 
 [distros]
 debian = "Debian 13"
@@ -346,12 +346,12 @@ tests = ["full"]
 [[feature]]
 id = "installer"
 title = "USB stick"
-modules = ["live"]
+modules = []
 upstream = ["etc/systemd/system/t3os-firstboot.service", "usr/local/sbin/t3os-firstboot", "etc/cloud/cloud.cfg.d/99-t3os.cfg", "etc/systemd/system/t3os-wifi.service", "usr/local/sbin/t3os-wifi",
   "usr/local/lib/t3os/release"]
-status = { all = "adapted" }
-difference = "The stick of t3os erases the disk. This one refits the system that is there, and the network settings of that system stay."
-tests = ["live"]
+status = { all = "none" }
+difference = "Left out on purpose. This changes the system that runs, so it needs no stick. For a fresh install, use the stick of t3os."
+tests = []
 
 [[feature]]
 id = "branding"

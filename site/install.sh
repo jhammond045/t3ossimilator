@@ -4,7 +4,7 @@
 #   curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh                 questions, a preview, then your yes
 #   curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh -s -- plan      only shows what would change. No root
 #
-# What follows `--` goes to the program: `apply --preset standard --approve always-on --yes`, `slim`, `live --help`, ...
+# What follows `--` goes to the program: `apply --preset standard --approve always-on --yes`, `slim`, ...
 # T3OSSIMILATOR_VERSION=0.1.0    that release instead of the newest
 # T3OSSIMILATOR_SHA256=...       stop if the program does not have this hash. It can come from a place that you trust more
 # T3OSSIMILATOR_FROM=URL         another place for the two files `t3ossimilator` and `SHA256SUMS`

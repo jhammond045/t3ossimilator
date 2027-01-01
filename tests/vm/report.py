@@ -6,15 +6,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-NAMES = {"debian": "Debian 13", "ubuntu": "Ubuntu 22.04", "arch": "Arch Linux", "omarchy": "Omarchy packages on Arch Linux", "live": "Live USB"}
+NAMES = {"debian": "Debian 13", "ubuntu": "Ubuntu 22.04", "arch": "Arch Linux", "omarchy": "Omarchy packages on Arch Linux"}
 WHAT = {
     "standard": "The standard preset from start to end: the plan changes nothing; apply; `verify`; a second apply changes nothing; restart; a browser on an agent's screen, driven through the MCP server as Claude Code does it; T3 Code answers on this PC only; local changes stay; rollback gives back every file in `/etc`, `/usr/local` and the home folder, and every package.",
     "full": "The security choices: nothing without its approval; sudo, sshd, firewall and sleep settings do what they say; an unconfirmed change goes back by itself; a new connection confirms; restart; without a key, password logins stay; rollback.",
     "wifi": "Wi-Fi power saving is off after the change and on again after the rollback, with simulated cards: with NetworkManager connected on Ubuntu, and without it on the others.",
     "slim": "Slimming: candidates with all that depends on them; no removal without each name; SSH, systemd, Python, sudo and libc are refused even with an approval; exactly the approved packages go; rollback brings them and their settings back.",
-    "bios": "BIOS start from USB. The wizard over a serial console, with a second system on another disk. That disk is the same to the last byte afterwards. The refitted system starts, finishes by itself, passes `verify`, and can go back.",
-    "uefi": "UEFI start with Secure Boot on. Looking changes no byte of the disk. Scripted plan and apply; a wrong host name stops it; the system starts, finishes, passes `verify`, and can go back.",
-    "encrypted": "LUKS with Btrfs subvolumes, as archinstall makes them: a wrong passphrase, the right one, snapshots are not offered, each folder of `fstab` is mounted, apply, a second plan is empty, undo from the stick.",
 }
 
 

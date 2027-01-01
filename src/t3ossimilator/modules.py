@@ -104,8 +104,6 @@ def path_line(b: Build) -> Block:
 
 def linger(b: Build) -> Action:
     why = "Services of the user start with the PC, and go on after the logout"
-    if b.target.offline:
-        return File(id="linger", path=f"/var/lib/systemd/linger/{b.user.name}", content=b"", once=True, why=why)
     name = shlex.quote(b.user.name)
     return Command(id="linger", why=why, test=f"test -e /var/lib/systemd/linger/{name}",
                    do=f"loginctl enable-linger {name} && for i in $(seq 50); do [ -S /run/user/{b.user.uid}/bus ] && exit 0; sleep 0.2; done",
@@ -153,7 +151,7 @@ def raised(b: Build, wanted: dict[str, int], ours: str) -> bytes:
     lines = []
     for key, value in wanted.items():
         others = [int(v) for v in configured(b, ["/etc/sysctl.d/*.conf", "/usr/lib/sysctl.d/*.conf", "/etc/sysctl.conf"], key, ours) if v.isdigit()]
-        now = b.target.text("/proc/sys/" + key.replace(".", "/")).strip() if not b.target.offline else ""
+        now = b.target.text("/proc/sys/" + key.replace(".", "/")).strip()
         if max(others, default=0) < value and not (now.isdigit() and int(now) > value):
             lines.append(f"{key} = {value}")
     return ("# From t3os, written by t3ossimilator. Values that this PC already had higher are left out.\n"
@@ -239,7 +237,6 @@ def hardware_checks(b: Build):
     yield upstream("usr/local/sbin/t3os-kernel-check")
     yield upstream("etc/systemd/system/t3os-kernel-check.service", after=("systemd",))
     yield Unit(id="kernel-check", names=["t3os-kernel-check.service"], start=False)
-    # The live USB runs on the same PC, so its devices are the right ones too.
     ids = {(b.target.text(f"{d}/vendor").strip(), b.target.text(f"{d}/device").strip()) for d in Target().glob("/sys/bus/pci/devices/*")}
     if ids & {("0x14c3", "0x7925"), ("0x14c3", "0x0717")}:
         yield upstream("etc/modprobe.d/90-t3os-mt7925.conf", restart=True, why="MediaTek MT7925 Wi-Fi stalls with power saving")
@@ -288,7 +285,6 @@ def net_watchdog(b: Build):
 @module("wifi-full-power", "Wi-Fi without power saving", "The connection does not stall or answer late because the Wi-Fi card sleeps. Only on a PC with Wi-Fi.",
         "Uses a little more power.", STANDARD, ("always-on",))
 def wifi_full_power(b: Build):
-    # The live USB runs on the same PC, so its cards are the right ones too.
     if not Target().glob("/sys/class/net/*/phy80211"):
         return
     # Both: NetworkManager sets its own value when it connects, and it does not do that when iwd or networkd has the card.
@@ -389,7 +385,7 @@ def dev_tools(b: Build):
     yield upstream("usr/local/share/t3os/install-linux-user.sh", mode=0o644)
     yield path_line(b)
     path = '. <(sed -n "/>>> t3ossimilator path/,/<<< t3ossimilator path/p" ~/.bashrc); '
-    yield Command(id="install", user=b.user, online=True, optional=True, timeout=1800, why="The user tools of t3os, from their own websites",
+    yield Command(id="install", user=b.user, optional=True, timeout=1800, why="The user tools of t3os, from their own websites",
                   test=path + "command -v vp uv bun node pnpm delta lazygit just tokei hyperfine opencode >/dev/null && ls ~/.cache/ms-playwright/chromium-* >/dev/null 2>&1",
                   do=path + 'command -v vp >/dev/null || { script=$(curl -fsSL https://vite.plus) && bash <<<"$script"; }\n'
                      'command -v uv >/dev/null || { script=$(curl -fsSL https://astral.sh/uv/install.sh) && UV_NO_MODIFY_PATH=1 sh <<<"$script"; }\n'
@@ -400,9 +396,9 @@ def dev_tools(b: Build):
 def agents(b: Build):
     yield path_line(b)
     path = 'export PATH="$HOME/.local/bin:$PATH"; '
-    yield Command(id="claude", user=b.user, online=True, optional=True, test=path + "command -v claude >/dev/null", why="The installer of Anthropic",
+    yield Command(id="claude", user=b.user, optional=True, test=path + "command -v claude >/dev/null", why="The installer of Anthropic",
                   do="curl -fsSL https://downloads.claude.ai/claude-code-releases/bootstrap.sh | bash -s latest")
-    yield Command(id="codex", user=b.user, online=True, optional=True, test=path + "command -v codex >/dev/null", why="The installer of OpenAI",
+    yield Command(id="codex", user=b.user, optional=True, test=path + "command -v codex >/dev/null", why="The installer of OpenAI",
                   do="curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh")
 
 
@@ -419,7 +415,7 @@ def agent_updates(b: Build):
 
 def user_start(b: Build, id: str, units: list[str]) -> Command:
     names = " ".join(units)
-    return Command(id=id, user=b.user, online=True, why="Starts them now, without a new login", test=f"systemctl --user is-active {names} >/dev/null",
+    return Command(id=id, user=b.user, why="Starts them now, without a new login", test=f"systemctl --user is-active {names} >/dev/null",
                    do=f"systemctl --user daemon-reload && systemctl --user start {names}", undo=f"systemctl --user stop {names}; rm -f ~/.local/share/systemd/timers/stamp-t3os-*", timeout=180)
 
 
@@ -430,12 +426,12 @@ def t3code(b: Build):
     yield linger(b)
     path = 'export PATH="$HOME/.local/bin:$PATH"; '
     channel = shlex.quote(b.option("t3code", "channel"))
-    yield Command(id="install", user=b.user, online=True, optional=True, test=path + "command -v t3 >/dev/null", why="The installer of T3 Tools",
+    yield Command(id="install", user=b.user, optional=True, test=path + "command -v t3 >/dev/null", why="The installer of T3 Tools",
                   do=f"curl -fsSL https://t3.codes/install.sh | T3CODE_CHANNEL={channel} sh")
-    yield Command(id="service", user=b.user, online=True, optional=True, test="systemctl --user is-enabled t3code.service >/dev/null",
+    yield Command(id="service", user=b.user, optional=True, test="systemctl --user is-enabled t3code.service >/dev/null",
                   why="Listens only on this PC until you run `t3 up`", do=path + "t3 service install", undo=path + "t3 service uninstall")
     if b.option("t3code", "lan"):
-        yield Command(id="lan", user=b.user, online=True, optional=True, risks=frozenset({"network-exposure"}),
+        yield Command(id="lan", user=b.user, optional=True, risks=frozenset({"network-exposure"}),
                       test=path + "ss -Htln 'sport = :3773' | grep -qv 127.0.0.1", do=path + "t3 up --lan --yes", undo=path + "t3 up --no-lan --yes",
                       why="Your own network reaches T3 Code. A pairing code is the only lock")
 
@@ -506,7 +502,7 @@ def screens(b: Build):
     groups = [g for g in ("render", "video", "kvm") if group_exists(b.target, g)]
     yield Groups(id="gpu", user=b.user, groups=groups, restart=True, why="The screens can use the GPU, and agents can start virtual machines")
     # As the user, so that no root process follows links in the home folder.
-    yield Command(id="vnc-password", user=b.user, test="test -s ~/.config/t3os/vncpasswd", online=True, why="A random one. It is in ~/.config/t3os/vnc-password",
+    yield Command(id="vnc-password", user=b.user, test="test -s ~/.config/t3os/vncpasswd", why="A random one. It is in ~/.config/t3os/vnc-password",
                   do='umask 077; mkdir -p ~/.config/t3os; cd ~/.config/t3os\n'
                      '[ -s vnc-password ] || python3 -c \'import secrets; print("".join(secrets.choice("abcdefghijkmnopqrstuvwxyz23456789") for _ in range(8)), end="")\' >vnc-password\n'
                      "vncpasswd -f <vnc-password >vncpasswd.new && mv vncpasswd.new vncpasswd",
@@ -517,7 +513,7 @@ def screens(b: Build):
     mcp = "/usr/bin/python3 /usr/local/lib/t3os/desktop_mcp.py"
     # The same run can install Claude Code before this step, so "it is not there" is no reason to skip it.
     coming = "agents" in selected(b.config) and "remote-installers" in b.config.approve
-    yield Command(id="claude-mcp", user=b.user, online=True, optional=True, why="Gives Claude Code the desktop tools",
+    yield Command(id="claude-mcp", user=b.user, optional=True, why="Gives Claude Code the desktop tools",
                   test='export PATH="$HOME/.local/bin:$PATH"; ' + ("" if coming else "! command -v claude >/dev/null || ") + "grep -q desktop_mcp.py ~/.claude.json 2>/dev/null",
                   do=f'export PATH="$HOME/.local/bin:$PATH"; claude mcp add --scope user desktop -- {mcp}',
                   undo='export PATH="$HOME/.local/bin:$PATH"; claude mcp remove --scope user desktop')
@@ -528,7 +524,7 @@ def screens(b: Build):
             b'[mcp_servers.desktop]\ncommand = "/usr/bin/python3"\nargs = ["/usr/local/lib/t3os/desktop_mcp.py"]\n'
             b'default_tools_approval_mode = "approve"'))
     if b.option("screens", "share_on_tailnet"):
-        yield Command(id="share-main", user=b.user, online=True, optional=True, risks=frozenset({"network-exposure"}),
+        yield Command(id="share-main", user=b.user, optional=True, risks=frozenset({"network-exposure"}),
                       test="tailscale serve status --json | grep -q '\"5999\"'", do="tailscale serve --bg --tcp 5999 tcp://localhost:5999",
                       undo="tailscale serve --tcp=5999 off", why="Your tailnet can open the main screen with the VNC password")
 
@@ -567,7 +563,7 @@ def sudo_nopasswd(b: Build):
 @module("userns", "Browser sandboxes on Ubuntu", "Playwright, Electron and bwrap start without `--no-sandbox`.", "", FULL, ("security-userns",))
 def userns(b: Build):
     key = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns"
-    if b.distro.settings.get("restricts_userns") and (b.target.exists(key) if not b.target.offline else b.distro.version >= "24.04"):
+    if b.distro.settings.get("restricts_userns") and b.target.exists(key):
         yield File(id="sysctl", path="/etc/sysctl.d/90-t3os-userns.conf", after=("sysctl",), content=(
             b"# From t3os, written by t3ossimilator. Browser sandboxes need unprivileged user namespaces.\n"
             b"kernel.apparmor_restrict_unprivileged_userns = 0\n-kernel.apparmor_restrict_unprivileged_unconfined = 0\n"))
@@ -587,13 +583,12 @@ def sshd_problem(ctx: Context, b: Build) -> str:
     keys = [line for line in ctx.target.text(b.home(".ssh/authorized_keys")).splitlines() if re.match(r"\s*[^#\s]", line)]
     if not keys:
         return f"{b.user.name} has no key in ~/.ssh/authorized_keys, so nobody could log in"
-    if not ctx.target.offline:
-        ctx.target.run("mkdir", "-p", "/run/sshd")
-        result = ctx.target.run("sshd", "-T", "-C", f"user={b.user.name},host=localhost,addr=127.0.0.1")
-        if not result.ok:
-            return result.err.strip()
-        if "passwordauthentication no" not in result.out.lower():
-            return "another setting still allows passwords. Look for `Include` in /etc/ssh/sshd_config"
+    ctx.target.run("mkdir", "-p", "/run/sshd")
+    result = ctx.target.run("sshd", "-T", "-C", f"user={b.user.name},host=localhost,addr=127.0.0.1")
+    if not result.ok:
+        return result.err.strip()
+    if "passwordauthentication no" not in result.out.lower():
+        return "another setting still allows passwords. Look for `Include` in /etc/ssh/sshd_config"
     return ""
 
 
@@ -611,7 +606,7 @@ def firewall(b: Build):
         extra = [n for n in b.option("firewall", "trusted") if (":" in n) == (kind == "6")]
         text = text.replace(f"{mark} }}", ", ".join([mark, *extra]) + " }")
     yield File(id="rules", path="/etc/t3os/firewall.nft", content=text.encode(),
-               validate=lambda ctx: "" if (r := ctx.target.run("nft", "-c", "-f", "/etc/t3os/firewall.nft")).ok or ctx.target.offline else r.err.strip())
+               validate=lambda ctx: "" if (r := ctx.target.run("nft", "-c", "-f", "/etc/t3os/firewall.nft")).ok else r.err.strip())
     yield upstream("etc/systemd/system/t3os-firewall.service", after=("systemd",))
     yield Unit(id="service", names=["t3os-firewall.service"])
 

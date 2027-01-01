@@ -1,7 +1,6 @@
-- **Real hardware.** So: GPU drivers, laptops with a battery, lids, Wi-Fi, hardware watchdogs, processor speed, the two device fixes, and how different PCs start the USB stick.
+- **Real hardware.** So: GPU drivers, laptops with a battery, lids, Wi-Fi, hardware watchdogs, processor speed, the two device fixes.
 - **A full Omarchy install.** Its packages, its package source, ufw, snapper and compressed swap were there, and its graphical session, disk encryption and boot loader were not.
 - **PCs with a desktop that somebody uses.** The agent screens do not touch it, but nobody watched both at once.
 - **Logins.** Claude Code, Codex, T3 Code and Tailscale were installed and started, and nobody signed in.
 - **Ubuntu 24.04 and later, Debian 12, and everything that is based on a supported system.** The program runs there and says that nobody tested it.
-- **RAID, LVM inside the live USB, file systems other than ext4 and Btrfs, multiboot with Windows,** and a system that really hibernated. A unit test covers how hibernation is recognized.
-- **The image with firmware** (`live/build.sh --firmware`) and writing the image with other tools than `dd`.
+- **Disks with encryption, LVM or RAID.** The program does not look at how the disk is made, apart from swap on Btrfs.

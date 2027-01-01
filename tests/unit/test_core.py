@@ -135,7 +135,7 @@ class Files(PC):
             f.write('{"event": "beg')
         self.assertEqual(len(History(self.target).active()), 1)
 
-    def test_paths_stay_in_the_mounted_system(self):
+    def test_paths_stay_in_the_folder_of_the_test(self):
         (self.root / "etc/out").symlink_to("/")
         (self.root / "etc/up").symlink_to("../../../../..")
         for path in ("/etc/out/etc/a", "/etc/up/etc/a", "/etc/../../../etc/a"):
@@ -236,7 +236,7 @@ class Slimming(PC):
 
     def test_needs_every_name(self):
         engine, run, _ = self.run_slim("cups", approved=["cups"])
-        self.assertFalse([r for r in run.records() if r["kind"] == "remove"])
+        self.assertIsNone(run, "there is nothing else to do, so there is no run")
         self.assertEqual(engine.plan().missing_removals, ["printer-app"])
         self.assertIn("cups", self.packages.have)
 

@@ -48,9 +48,7 @@ or remove `/var/lib/pacman/db.lck` if no pacman runs (Arch).
 
 ## The PC does not start
 
-Start a live USB. With the [one of t3ossimilator](LIVE-USB.md), choose the system and then "undo an earlier refit".
-
-With any other, mount the system and use the script of the run. It needs no Python:
+Start the live USB of any Linux, mount the system, and use the script of the run. It needs no Python:
 
 ```sh
 mount /dev/YOUR-ROOT /mnt          # with Btrfs: -o subvol=@

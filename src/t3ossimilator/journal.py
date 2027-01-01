@@ -21,7 +21,7 @@ from t3ossimilator.target import STATE, Problem, Target
 RECOVER = """#!/bin/sh
 # Puts back the files that t3ossimilator run {id} changed. It needs only a POSIX shell.
 #   sh recover.sh [root of the installed system, default /]
-# Use it when the system does not start: mount it from a live USB, and give the mount point.
+# Use it when the system does not start: start any live USB, mount the disk, and give the mount point.
 # It does not install or remove packages. packages.txt has the list from before the run.
 set -eu
 root=${{1:-/}}

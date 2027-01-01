@@ -40,7 +40,7 @@ sudo ./t3ossimilator          # asks questions, shows the changes, and makes the
 ```
 
 Get the file from a release and compare it with `SHA256SUMS`, or [build it](docs/CONTRIBUTING.md#build): the same commit gives the same bytes.
-There is also a `.deb`, a `PKGBUILD`, and a [live USB](docs/LIVE-USB.md) to refit or repair a PC that does not start.
+There is also a `.deb` and a `PKGBUILD`. For a fresh install, use t3os itself.
 
 On Arch and Omarchy, update the whole system first. This program never does a partial upgrade.
 
@@ -95,7 +95,6 @@ When SSH or the firewall changes, the old settings come back after 5 minutes, un
 
 ## More
 
-- [Live USB](docs/LIVE-USB.md): refit a system that is not running, also an encrypted one
 - [Settings](docs/CONFIG.md), [Recovery](docs/RECOVERY.md), [Security choices](docs/SECURITY-CHOICES.md)
 - [What was tested](docs/TESTED.md), and what was not
 - [Another distribution, or a new module](docs/EXTENDING.md)

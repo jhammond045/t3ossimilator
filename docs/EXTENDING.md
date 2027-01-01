@@ -44,7 +44,7 @@ def my_module(b: Build):
 ```
 
 - Every action can say what it would do, do it, and undo it from the journal. Prefer `File`, `Block`, `Json`, `Install` and `Unit` over `Command`.
-- A `Command` needs a `test` that is true when it is done, and an `undo`. `online=True` leaves it for the running system when the live USB is used.
+- A `Command` needs a `test` that is true when it is done, and an `undo`.
 - Anything that lowers security, opens a port, runs code from a website or can lose work needs a risk. `RISKS` explains each one to the user.
 - Keep what the owner has. `foreign="keep"` leaves a file that is not from this program.
 - Add a feature to `data/parity.toml`. `tools/parity.py --check` fails until you do.

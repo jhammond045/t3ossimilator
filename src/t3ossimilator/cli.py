@@ -29,7 +29,6 @@ def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="t3ossimilator", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                 epilog="Exit codes: 0 done, 1 error, 2 changes are pending (plan), 3 something needs your approval, 4 a check failed (verify).")
     p.add_argument("--version", action="version", version=f"t3ossimilator {__version__}, from t3os {lock()['version']}")
-    p.add_argument("--root", default="/", help="an installed system that is mounted here, instead of this PC")
     p.add_argument("--verbose", "-v", action="store_true", help="show each command")
     sub = p.add_subparsers(dest="command", metavar="COMMAND")
 
@@ -64,7 +63,6 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--guard", type=int, default=300, metavar="SECONDS", help="time to confirm SSH and firewall changes. 0 turns this off")
     c.add_argument("--no-snapshot", action="store_true", help="no snapper snapshot before the changes")
     c.add_argument("--no-save-config", action="store_true", help=f"do not write {PATH}")
-    c.add_argument("--resume", action="store_true", help=argparse.SUPPRESS)
     output(command("verify", "Checks that everything is there and works", True), "json")
     output(command("status", "Shows the earlier runs and the config"), "json")
     c = command("rollback", "Undoes a run. Keeps what was changed after it")
@@ -79,16 +77,6 @@ def parser() -> argparse.ArgumentParser:
     output(command("detect", "Shows what this program knows about this PC"), "json")
     output(command("parity", "Shows which parts of t3os there are for each distribution"), "json")
     c = command("init-config", "Prints a config to start from", True)
-    c = command("live", "For the live USB: find an installed system and refit it")
-    output(c, "json")
-    c.add_argument("--list", action="store_true", help="only list the installed systems")
-    c.add_argument("--system", metavar="ID", help="the system to change, from --list --json. Without it, the wizard asks")
-    c.add_argument("--confirm", default="", metavar="HOSTNAME", help="the host name of that system, to be sure")
-    c.add_argument("--do", choices=("plan", "apply", "rollback", "status"), default="plan")
-    c.add_argument("--unlock-with", metavar="FILE", help="a file with the passphrase of the encrypted disks")
-    c.add_argument("--yes", "-y", action="store_true")
-    c.add_argument("--not-live", action="store_true", help=argparse.SUPPRESS)
-    c.add_argument("rest", nargs=argparse.REMAINDER, help="more options for --do, after `--`")
     return p
 
 
@@ -100,7 +88,7 @@ def load_config(target: Target, args) -> "tuple[Config, bool]":
             text = Path(path).read_text()
         except OSError as error:
             raise Problem(f"{path}: {error.strerror}") from None
-        config, new = parse(text, path), os.path.realpath(path) != PATH or target.offline
+        config, new = parse(text, path), os.path.realpath(path) != PATH
     elif target.exists(PATH):
         config, new = parse(target.text(PATH)), False
     else:
@@ -121,7 +109,7 @@ def load_config(target: Target, args) -> "tuple[Config, bool]":
     config.slim = list(dict.fromkeys(config.slim + getattr(args, "slim", [])))
     removals = [n for n in getattr(args, "approve_removals", "").replace(",", " ").split() if n]
     config.approve_removals = list(dict.fromkeys(config.approve_removals + removals))
-    if not config.user and who_runs_this() in [u.name for u in target.users()] and not target.offline:
+    if not config.user and who_runs_this() in [u.name for u in target.users()]:
         config.user = who_runs_this()
     return config, new or render(config) != before
 
@@ -224,8 +212,6 @@ def cmd_apply(target: Target, args) -> int:
             print("Nothing was changed.")
             return ERROR
         code = run_apply(engine, plan, args)
-        if args.resume and code != ERROR:
-            target.run("systemctl", "disable", "t3ossimilator-resume.service")
         if args.json:
             print(json.dumps({"code": code, **engine.json(engine.plan())}, indent=1))
     return code
@@ -234,8 +220,7 @@ def cmd_apply(target: Target, args) -> int:
 def locked(target: Target):
     """Two runs at once would mix their records."""
     import fcntl
-    path = target.path("/run/t3ossimilator.lock") if not target.offline else Path("/run/t3ossimilator.lock")
-    handle = open(path, "w")
+    handle = open(target.path("/run/t3ossimilator.lock"), "w")
     try:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
@@ -405,18 +390,12 @@ def cmd_init_config(target: Target, args) -> int:
     return DONE
 
 
-def cmd_live(target: Target, args) -> int:
-    from t3ossimilator.live import wizard
-    args.rest = [a for a in args.rest if a != "--"]
-    return wizard(args)
-
-
 def main(argv: "list[str] | None" = None) -> int:
     args = parser().parse_args(argv)
     args.command = args.command or "guided"
     log = (lambda text: print(text, file=sys.stderr, flush=True)) if args.verbose else None
     try:
-        return globals()[f"cmd_{args.command.replace('-', '_')}"](Target(args.root, log), args)
+        return globals()[f"cmd_{args.command.replace('-', '_')}"](Target(log=log), args)
     except Problem as problem:
         print(f"t3ossimilator: {problem}", file=sys.stderr)
         return ERROR

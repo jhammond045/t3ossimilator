@@ -1,7 +1,4 @@
-"""The system that is changed: this PC, or an installed system mounted by the live USB.
-
-Every read, write and command goes through Target, so the same plan works on both.
-"""
+"""This PC. Every read, write and command goes through Target, so that the tests can use a folder instead."""
 import contextlib
 import glob
 import grp
@@ -43,15 +40,14 @@ class User:
 class Target:
     def __init__(self, root: str = "/", log=None) -> None:
         self.root = Path(root).resolve()
-        self.offline = self.root != Path("/")
         self.log = log or (lambda text: None)
 
     # ---------------------------------------------------------------- files
     def path(self, path: str) -> Path:
-        """The place of an absolute path of the target. Links in its folders stay inside the target."""
+        """The place of an absolute path. In a test, links in its folders stay inside the folder of the test."""
         if not path.startswith("/"):
             raise ValueError(f"not an absolute path: {path}")
-        if not self.offline:
+        if self.root == Path("/"):
             return Path(path)
         here = self.root
         parts = [p for p in path.split("/") if p not in ("", ".")]
@@ -127,12 +123,11 @@ class Target:
         """Runs a command on the target, as the user that runs this program (root for changes)."""
         environment = {"PATH": SAFE_PATH, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "HOME": "/root",
                        "TERM": os.environ.get("TERM", "dumb"), **(env or {})}
-        if not self.offline and os.geteuid() != 0:
+        if os.geteuid() != 0:
             environment["HOME"] = os.environ.get("HOME", "/")
-        command = ["chroot", str(self.root), *argv] if self.offline else list(argv)
         self.log(f"$ {shlex.join(argv)}")
         try:
-            done = subprocess.run(command, env=environment, capture_output=True, text=True, errors="replace",
+            done = subprocess.run(argv, env=environment, capture_output=True, text=True, errors="replace",
                                   timeout=timeout, **({"input": input} if input is not None else
                                                       {"stdin": subprocess.DEVNULL}))
             result = Result(done.returncode, done.stdout, done.stderr)
@@ -212,7 +207,7 @@ def who_runs_this() -> str:
 
 
 def group_exists(target: Target, name: str) -> bool:
-    if not target.offline:
+    if target.root == Path("/"):
         try:
             grp.getgrnam(name)
             return True

@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         distro: [debian, ubuntu, arch, omarchy]
-        scenario: [standard, full, slim]
+        scenario: [standard, full, slim, wifi]
     steps:
       - uses: actions/checkout@v4
       - run: sudo chmod 666 /dev/kvm
@@ -18,12 +18,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "${{ matrix.distro }}-${{ matrix.scenario }}", path: build/vm-results }
-  live:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo chmod 666 /dev/kvm
-      - run: python3 tools/build.py && live/build.sh && tests/vm/run-live.sh bios uefi encrypted
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: live, path: build/vm-results }

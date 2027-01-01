@@ -48,16 +48,16 @@ Compared with [t3os 0.0.9](https://github.com/pingdotgg/t3os/releases/tag/v0.0.9
 | [IPv4 first](#ipv4) | opt-in | opt-in | opt-in | opt-in | `prefer-ipv4` |
 | [`NAME.local` on your network](#mdns) | opt-in | opt-in | opt-in | opt-in | `mdns` |
 | [Tailscale](#tailscale) | opt-in | opt-in | opt-in | opt-in | `tailscale` |
-| [USB stick](#installer) | adapted | adapted | adapted | adapted | `live` |
+| [USB stick](#installer) | – | – | – | – | – |
 | [Look of the console and the login](#branding) | – | – | – | – | – |
 | [`t3os` command: release news, updates, feedback, and the install ping](#t3os-command) | – | – | – | – | – |
 
 | | same | adapted | opt-in | built in | does not apply | gap |
 |---|---|---|---|---|---|---|
-| Debian 13 | 11 | 10 | 12 | 1 | 3 | 2 |
-| Ubuntu 22.04 | 9 | 11 | 14 | 1 | 2 | 2 |
-| Arch Linux | 6 | 12 | 12 | 4 | 4 | 1 |
-| Omarchy 4 | 7 | 11 | 10 | 6 | 4 | 1 |
+| Debian 13 | 11 | 9 | 12 | 1 | 4 | 2 |
+| Ubuntu 22.04 | 9 | 10 | 14 | 1 | 3 | 2 |
+| Arch Linux | 6 | 11 | 12 | 4 | 5 | 1 |
+| Omarchy 4 | 7 | 10 | 10 | 6 | 5 | 1 |
 
 ## Gaps
 
@@ -355,9 +355,8 @@ Installs it. You sign in yourself: this program never holds a key. Tailscale SSH
 <a id="installer"></a>
 ### USB stick
 
-The stick of t3os erases the disk. This one refits the system that is there, and the network settings of that system stay.
+Left out on purpose. This changes the system that runs, so it needs no stick. For a fresh install, use the stick of t3os.
 
-- Tests: `live` (tests/vm)
 - Files of t3os: `etc/systemd/system/t3os-firstboot.service`, `usr/local/sbin/t3os-firstboot`, `etc/cloud/cloud.cfg.d/99-t3os.cfg`, `etc/systemd/system/t3os-wifi.service`, `usr/local/sbin/t3os-wifi`, `usr/local/lib/t3os/release`
 
 <a id="branding"></a>

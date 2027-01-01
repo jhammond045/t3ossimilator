@@ -90,13 +90,12 @@ def in_use(ctx: Context) -> dict[str, str]:
     programs = {s: "a login shell" for s in shells if s.startswith("/") and ctx.target.exists(s) and not s.endswith(("nologin", "false", "sync"))}
     if unit := login_screen(ctx.target):
         programs[unit] = "the login screen"
-    if not ctx.target.offline:
-        for name, exe in processes().items():
-            if name in REMOTE and exe:
-                programs[exe] = "remote access that runs now"
-            elif name in NETWORK and exe:
-                programs[exe] = "the network uses it now"
-        programs.update({exe: "this command runs in it" for exe in ancestors()})
+    for name, exe in processes().items():
+        if name in REMOTE and exe:
+            programs[exe] = "remote access that runs now"
+        elif name in NETWORK and exe:
+            programs[exe] = "the network uses it now"
+    programs.update({exe: "this command runs in it" for exe in ancestors()})
     for path, why in programs.items():
         if owner := ctx.packages.owner(path.removesuffix(" (deleted)")):
             out.setdefault(owner, why)

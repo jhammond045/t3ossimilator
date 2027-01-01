@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from t3ossimilator.modules import SCREEN_UNITS, selected
-from t3ossimilator.planner import KEEP, OK, WAIT, Engine
+from t3ossimilator.planner import KEEP, OK, Engine
 from t3ossimilator.target import User
 
 GOOD, WARN, FAIL, SKIP = "ok", "warn", "fail", "skip"
@@ -25,21 +25,16 @@ def verify(engine: Engine) -> list[Check]:
     for name in dict.fromkeys(s.module for s in plan.steps):
         steps = [s for s in plan.steps if s.module == name]
         kept = [f"{s.action.describe()} {s.state.detail}" for s in steps if s.state.status == KEEP]
-        waiting = [s for s in steps if s.state.status not in (OK, KEEP, WAIT) and s.risks]
-        wrong = [f"{s.action.describe()[:80]}: {s.state.detail or 'not done'}" for s in steps if s.state.status not in (OK, KEEP, WAIT) and not s.risks]
-        later = [s.action.id for s in steps if s.state.status == WAIT]
+        waiting = [s for s in steps if s.state.status not in (OK, KEEP) and s.risks]
+        wrong = [f"{s.action.describe()[:80]}: {s.state.detail or 'not done'}" for s in steps if s.state.status not in (OK, KEEP) and not s.risks]
         if wrong:
             out.append(Check(f"module {name}", FAIL, "; ".join(wrong)))
         elif waiting:
             out.append(Check(f"module {name}", SKIP, "needs your approval: " + ", ".join(sorted({r for s in waiting for r in s.risks}))))
-        elif later:
-            out.append(Check(f"module {name}", SKIP, "finishes at the next start: " + ", ".join(later)))
         else:
             out.append(Check(f"module {name}", WARN if kept else GOOD, "; ".join(kept)))
     health = engine.ctx.packages.health()
     out.append(Check("package database", FAIL if health else GOOD, health[:300]))
-    if engine.target.offline:
-        return out
     return out + live(engine, {s.module for s in plan.steps if s.state.status == OK} & set(selected(engine.config)))
 
 

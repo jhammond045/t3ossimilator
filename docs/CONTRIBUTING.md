@@ -4,8 +4,6 @@
 
 ```sh
 python3 tools/build.py          # dist/: the program, .deb, PKGBUILD, SHA256SUMS
-live/build.sh                   # dist/: the live USB image (Docker)
-python3 tools/build.py          # again, so that SHA256SUMS has the image too
 ```
 
 The program needs only Python 3.10 to build and to run. The same commit gives the same bytes: `tools/reproduce.sh` builds twice and compares.
@@ -15,8 +13,7 @@ The program needs only Python 3.10 to build and to run. The same commit gives th
 ```sh
 PYTHONPATH=tests/unit python3 -m unittest discover -s tests/unit      # seconds, no root, changes nothing
 python3 tools/sync_upstream.py --check && python3 tools/parity.py --check
-tests/vm/run.sh debian:standard debian:full debian:slim ubuntu:standard arch:standard omarchy:standard
-tests/vm/run-live.sh bios uefi encrypted
+tests/vm/run.sh debian:standard debian:full debian:slim debian:wifi ubuntu:standard arch:standard omarchy:standard
 ```
 
 The VM tests need Docker, `/dev/kvm`, 9 GB of free disk and 3 GB of memory for each job. They make a fresh virtual machine from the distribution's own cloud image,
@@ -27,11 +24,10 @@ Never try changes on a PC that you need.
 
 ## Release
 
-1. A new moment in `live/pin.env`, for Debian's security fixes. A new version in `src/t3ossimilator/__init__.py` and `CHANGELOG.md`.
+1. A new version in `src/t3ossimilator/__init__.py` and `CHANGELOG.md`.
 2. All tests, also the VM tests, on the commit that you release. `tests/vm/report.py`.
 3. Build, and compare with a second build on another PC.
-4. Sources for the GPL parts of the image: `live/sources.sh dist/*.iso sources/`.
-5. Push the tag `v<version>`. `.github/workflows/release.yml` builds everything and makes a **draft** release. Compare its `SHA256SUMS` with yours, add the sources, and publish it.
+4. Push the tag `v<version>`. `.github/workflows/release.yml` builds everything and makes a **draft** release. Compare its `SHA256SUMS` with yours, and publish it.
    It must be a normal release and not a pre-release: the one-line installer takes the newest normal one. Sign the tag if you have a key.
 
 ## The home page and the one-line installer

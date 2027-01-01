@@ -7,7 +7,6 @@
 After a new t3os release: tools/sync_upstream.py, then this. It names each new file that no feature covers.
 """
 import fnmatch
-import json
 import sys
 from pathlib import Path
 
@@ -45,7 +44,7 @@ def problems(table: dict, scenarios: set) -> list[str]:
                     bad.append(f"{hit} is in {covered[hit]} and in {f['id']}")
                 covered[hit] = f["id"]
         for m in f["modules"]:
-            if m not in MODULES and m not in ("slim", "live"):
+            if m not in MODULES and m not in ("slim",):
                 bad.append(f"{f['id']}: there is no module {m}")
         for d in table["distros"]:
             if status(f, d) not in WORDS:
@@ -112,7 +111,7 @@ def home_page(table: dict, page: str) -> str:
 
 def main() -> int:
     table = data("parity.toml")
-    scenarios = {"standard", "full", "slim", "wifi", "live"}
+    scenarios = {"standard", "full", "slim", "wifi"}
     bad = problems(table, scenarios)
     text = document(table)
     if "--check" in sys.argv:

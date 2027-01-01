@@ -8,13 +8,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from t3ossimilator import __version__, slim
-from t3ossimilator.actions import (KEEP, OFFLINE_TRIGGERS, OK, TODO, TRIGGERS, WAIT, Action, Context, File, Install, State, Unit, undo)
+from t3ossimilator.actions import (KEEP, OK, TODO, TRIGGERS, Action, Context, File, Install, State, undo)
 from t3ossimilator.config import PATH as CONFIG_PATH
 from t3ossimilator.config import Config, render
 from t3ossimilator.distros import Distro, detect
 from t3ossimilator.facts import gather
 from t3ossimilator.journal import History, Run
-from t3ossimilator.modules import MODULES, RISKS, Build, own, selected
+from t3ossimilator.modules import MODULES, RISKS, Build, selected
 from t3ossimilator.packages import BACKENDS
 from t3ossimilator.resources import lock
 from t3ossimilator.target import Problem, Target
@@ -87,17 +87,13 @@ class Engine:
         return Build(self.target, self.distro, self.config, self.user, self.ctx, self.facts)
 
     def own_steps(self) -> list[Action]:
-        """This program, its config and, after the live USB, the service that finishes the work."""
+        """This program and its config."""
         out: list[Action] = []
         here = Path(sys.argv[0]).resolve()
         if zipfile.is_zipfile(here) and str(here) != "/usr/bin/t3ossimilator" and not self.target.exists("/usr/bin/t3ossimilator"):
             out.append(File(id="program", path=PROGRAM, content=here.read_bytes(), mode=0o755, why="So that you can undo, check and repeat this"))
         if self.save_config:
             out.append(File(id="config", path=CONFIG_PATH, content=render(self.config).encode()))
-        if self.target.offline:
-            out += [own("systemd/t3ossimilator-resume.service", "/etc/systemd/system/t3ossimilator-resume.service",
-                        why="Finishes at the next start what needs the running system"),
-                    Unit(id="resume", names=["t3ossimilator-resume.service"])]
         return out
 
     def plan(self) -> Plan:
@@ -150,7 +146,7 @@ class Engine:
         if os.geteuid() != 0:
             raise Problem("changes need root: sudo t3ossimilator apply")
         run = self.history.start(self.json(plan), self.ctx.packages.installed())
-        if snapshot and self.facts["snapper"] and not self.target.offline:
+        if snapshot and self.facts["snapper"]:
             result = self.target.run("snapper", "-c", "root", "create", "--print-number", "-c", "number", "-d", f"before t3ossimilator {run.id}", timeout=120)
             run.append({"event": "snapshot", "number": result.out.strip(), "error": result.err.strip()})
             say(f"snapshot {result.out.strip()} of / made with snapper" if result.ok else f"no snapshot: {result.err.strip()}")
@@ -166,7 +162,7 @@ class Engine:
             if state.status != TODO:
                 say(f"{step.module}: {action.id}: {state.detail or 'already done'}")
             else:
-                if step.module in GUARDED and not self.target.offline and guard_seconds and not guarded:
+                if step.module in GUARDED and guard_seconds and not guarded:
                     self.start_guard(run, guard_seconds)
                     guarded = True
                 say(f"{step.module}: {action.describe()[:100]}")
@@ -195,15 +191,13 @@ class Engine:
                 pending = []
         if pending:
             self.trigger(pending, failed, say)
-        if not self.target.offline and any(r["kind"] == "file" and r["path"].startswith("/etc/systemd/") for r in run.records()):
+        if any(r["kind"] == "file" and r["path"].startswith("/etc/systemd/") for r in run.records()):
             TRIGGERS["systemd"](self.ctx)
         run.append({"event": "finished", "failed": failed})
         return run, failed
 
     def trigger(self, names: list, failed: list, say) -> None:
         for name in names:
-            if self.target.offline and name not in OFFLINE_TRIGGERS:
-                continue
             try:
                 TRIGGERS[name](self.ctx)
             except Problem as problem:
@@ -224,17 +218,12 @@ class Engine:
             raise Problem("changes need root: sudo t3ossimilator rollback")
         # Not every protected name: the PC worked without what the run added. Only what somebody uses now.
         keep = set(slim.in_use(self.ctx)) | self.ctx.packages.essential()
-        left, failed, waiting = [], [], []
+        left, failed = [], []
         for run in sorted(runs, key=lambda r: r.id, reverse=True):
             for record in reversed(run.records()):
                 if record["undone"] or (only and record["module"] not in only):
                     continue
                 what = record.get("path") or " ".join(record.get("units", [])) or record["id"]
-                if self.target.offline and record["kind"] == "command" and record["undo"]:
-                    waiting.append(record["id"])
-                    continue
-                if waiting and record["module"] == "t3ossimilator" and record["id"] == "program":
-                    continue  # the running system needs it for the rest
                 say(f"undo {record['module']}: {record['kind']} {what}")
                 try:
                     note = undo(self.ctx, run, record, keep, force)
@@ -246,14 +235,11 @@ class Engine:
                     left.append(f"{record['module']}: {note}")
                     say(f"  {note}")
                 run.append({"event": "undone", "n": record["n"], "after": {"note": note}})
-        if waiting:
-            left.append(f"{', '.join(waiting)}: only the running system can undo this. Start it, and run `sudo t3ossimilator rollback --all` there")
-        if not self.target.offline:
-            for name in ("systemd", "sysctl", "logind"):
-                TRIGGERS[name](self.ctx)
-            if not only or "ssh-keys-only" in only:
-                TRIGGERS["sshd"](self.ctx)
+        for name in ("systemd", "sysctl", "logind"):
+            TRIGGERS[name](self.ctx)
+        if not only or "ssh-keys-only" in only:
+            TRIGGERS["sshd"](self.ctx)
         return left, failed
 
 
-__all__ = ["Engine", "Plan", "Step", "KEEP", "OK", "TODO", "WAIT", "GUARD_UNIT", "GUARDED"]
+__all__ = ["Engine", "Plan", "Step", "KEEP", "OK", "TODO", "GUARD_UNIT", "GUARDED"]

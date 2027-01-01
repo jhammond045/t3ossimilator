@@ -16,12 +16,12 @@ from t3ossimilator.journal import Run
 from t3ossimilator.packages import Backend
 from t3ossimilator.target import Problem, Target, User
 
-OK, TODO, KEEP, WAIT = "ok", "change", "keep", "later"
+OK, TODO, KEEP = "ok", "change", "keep"
 
 
 @dataclass
 class State:
-    status: str  # OK: nothing to do. TODO: would change. KEEP: a local change stays. WAIT: needs the running system
+    status: str  # OK: nothing to do. TODO: would change. KEEP: a local change stays
     detail: str = ""
 
 
@@ -45,7 +45,6 @@ class Action:
     id: str
     why: str = ""
     risks: frozenset = frozenset()
-    online: bool = False  # needs the running system, so the live USB leaves it for the next start
     after: tuple = ()  # names of TRIGGERS to run when this changed something
     restart: bool = False  # counts only after a restart of the PC
 
@@ -357,11 +356,11 @@ class Unit(Action):
         if self.want == "disabled":
             return state in ("disabled", "masked", "missing", "static", "not-found") and not self.active(ctx, name)
         enabled = state in ("enabled", "alias", "static", "enabled-runtime", "indirect", "generated")
-        return enabled and (not self.start or ctx.target.offline or self.scope == "global" or self.active(ctx, name)
+        return enabled and (not self.start or self.scope == "global" or self.active(ctx, name)
                             or not self.expected(ctx, name))
 
     def active(self, ctx: Context, name: str) -> bool:
-        return not ctx.target.offline and self.ctl(ctx, "is-active", name).out.strip() in ("active", "activating")
+        return self.ctl(ctx, "is-active", name).out.strip() in ("active", "activating")
 
     def expected(self, ctx: Context, name: str) -> bool:
         """Not for a unit whose conditions say that this PC does not need it."""
@@ -391,11 +390,10 @@ class Unit(Action):
 
     def apply(self, ctx: Context, run: Run) -> dict:
         names = [n for n, s in self.states(ctx).items() if not self.satisfied(ctx, n, s)]
-        if not ctx.target.offline:
-            self.ctl(ctx, "daemon-reload") if self.scope != "global" else None
+        if self.scope != "global":
+            self.ctl(ctx, "daemon-reload")
         verb = {"enabled": "enable", "disabled": "disable", "masked": "mask"}[self.want]
-        now = ["--now"] if (self.start and self.scope != "global" and not ctx.target.offline
-                            and self.want != "masked") else []
+        now = ["--now"] if (self.start and self.scope != "global" and self.want != "masked") else []
         result = self.ctl(ctx, verb, *now, *names)
         if not result.ok:
             raise Problem(f"systemctl {verb} {' '.join(names)}: {result.err.strip()}")
@@ -458,8 +456,6 @@ class Command(Action):
         return ctx.target.run("bash", "-c", "set -o pipefail; " + script, timeout=timeout, stream=True)
 
     def check(self, ctx: Context) -> State:
-        if self.online and ctx.target.offline:
-            return State(WAIT, "at the next start")
         if self.user and os.geteuid() not in (0, self.user.uid):
             return State(TODO, "cannot check without root")
         return State(OK) if self._run(ctx, self.test, 60).ok else State(TODO, self.shows)
@@ -581,7 +577,6 @@ def make_tmpfiles(ctx: Context) -> None:
 TRIGGERS: dict[str, Callable[[Context], None]] = {
     "systemd": reload_systemd, "sysctl": reload_sysctl, "logind": reload_logind, "sshd": reload_sshd,
     "udev": reload_udev, "tmpfiles": make_tmpfiles, "packages": refresh_packages}
-OFFLINE_TRIGGERS = {"packages"}
 
 
 # ---------------------------------------------------------------------- undo, from the journal alone
@@ -675,7 +670,7 @@ def undo_unit(ctx: Context, run: Run, record: dict, protected: set, force: bool)
     user = ctx.target.user(record["user"]) if record["user"] else None
     def ctl(*args: str):
         return systemctl(ctx.target, record["scope"], user, *args)
-    live = not ctx.target.offline and record["scope"] != "global"
+    live = record["scope"] != "global"
     for name, old in record["units"].items():
         if record["want"] == "masked":
             if old["state"] != "masked":

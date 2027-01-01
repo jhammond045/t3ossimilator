@@ -97,14 +97,7 @@ def main() -> None:
     for name, data in made.items():
         (out / name).write_bytes(data)
     (out / "t3ossimilator").chmod(0o755)
-    images = sorted(p for p in out.glob("*.iso"))
     lines = [f"{hashlib.sha256(data).hexdigest()}  {name}" for name, data in sorted(made.items())]
-    for image in images:
-        digest = hashlib.sha256()
-        with open(image, "rb") as f:
-            while block := f.read(1 << 20):
-                digest.update(block)
-        lines.append(f"{digest.hexdigest()}  {image.name}")
     (out / "SHA256SUMS").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
