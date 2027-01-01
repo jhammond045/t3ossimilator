@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>t3ossimilator: t3os benefits for the Linux you already have</title>
-<meta name="description" content="Adds the coding-agent setup of t3os to an installed Debian, Ubuntu, Arch or Omarchy. No reinstall. See every change first, and undo it later.">
+<title>t3ossimilator: the t3os agent setup on your existing Linux</title>
+<meta name="description" content="Brings the coding-agent setup of t3os 0.0.9 to an existing Debian 13, Ubuntu 22.04, Arch Linux, or Omarchy 4 machine without wiping the disk.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23b4451f'/%3E%3Cpath d='M4 5l3 3-3 3M8.5 11H12' stroke='%23fff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -12,35 +12,38 @@
 @media (prefers-color-scheme: dark) { :root { --bg: #171613; --ink: #ece8de; --soft: #a8a294; --line: #35322b; --card: #1f1d19; --mark: #f09a72; --good: #8fc79b; --term: #0e0d0b } }
 * { box-sizing: border-box }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, sans-serif }
-main, footer { max-width: 62rem; margin: auto; padding: 0 1.25rem }
+main, footer { max-width: 58rem; margin: auto; padding: 0 1.25rem }
 code, pre { font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: .88em }
 h1, h2 { line-height: 1.15; letter-spacing: -.02em; text-wrap: balance }
-h1 { font-size: clamp(2.1rem, 6vw, 3.6rem); margin: 0 0 1rem; max-width: 17ch }
-h2 { font-size: 1.6rem; margin: 0 0 .75rem }
-h3 { margin: 0 0 .3rem; font-size: 1.05rem }
+h1 { font-size: clamp(2rem, 5.5vw, 3.35rem); margin: 0 0 1rem; max-width: 18ch }
+h2 { font-size: 1.5rem; margin: 0 0 .85rem }
 p { margin: 0 0 1rem; max-width: 66ch }
 a { color: inherit; text-decoration-color: var(--mark); text-underline-offset: .2em }
 a:focus-visible, button:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px }
 .name { font: 600 1rem ui-monospace, Menlo, Consolas, monospace; display: flex; justify-content: space-between; gap: 1rem; padding: 1.5rem 0 }
-.hero { padding: clamp(2rem, 7vw, 5rem) 0 3rem }
-.lead { font-size: 1.2rem; color: var(--soft) }
-.run { display: flex; align-items: stretch; background: var(--term); color: var(--term-ink); border-radius: .5rem; margin: 1.75rem 0 .75rem; overflow: hidden }
-.run code { flex: 1; min-width: 0; padding: 1rem 1.1rem; overflow-x: auto; white-space: nowrap }
+.hero { padding: clamp(1.75rem, 6vw, 4.25rem) 0 2.75rem }
+.lead { font-size: 1.15rem; color: var(--soft) }
+.cmd-label { margin: 1.35rem 0 .35rem; font-size: .94rem; color: var(--soft) }
+.run { display: flex; align-items: stretch; background: var(--term); color: var(--term-ink); border-radius: .5rem; margin: 0 0 .75rem; overflow: hidden }
+.run code { flex: 1; min-width: 0; padding: .95rem 1.1rem; overflow-x: auto; white-space: nowrap }
 .run button { border: 0; border-left: 1px solid #45423a; background: none; color: inherit; font: inherit; font-size: .9rem; padding: 0 1.1rem; cursor: pointer; min-width: 5.5rem }
 .run button:hover { background: #33302a }
-.small { font-size: .95rem; color: var(--soft) }
-section { border-top: 1px solid var(--line); padding: 3rem 0 }
-.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.75rem; margin-top: 1.5rem }
-.three p { margin: 0; color: var(--soft) }
+.small { font-size: .94rem; color: var(--soft) }
+section { border-top: 1px solid var(--line); padding: 2.5rem 0 }
+dl.presets { display: grid; grid-template-columns: 7.5rem 1fr; gap: .65rem 1.25rem; margin: 1rem 0 1.35rem; max-width: 66ch }
+dl.presets dt { font-weight: 600 }
+dl.presets dd { margin: 0; color: var(--soft) }
+@media (max-width: 36rem) { dl.presets { grid-template-columns: 1fr; gap: .2rem } dl.presets dd { margin-bottom: .7rem } }
 pre { background: var(--term); color: var(--term-ink); border-radius: .5rem; padding: 1.1rem; overflow-x: auto; line-height: 1.55; margin: 1.25rem 0 }
 pre b { color: var(--term-good); font-weight: 600 } pre i { color: var(--term-mark); font-style: normal; font-weight: 600 } pre span { color: var(--term-soft) }
 .wide { overflow-x: auto }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
 th, td { text-align: left; padding: .55rem .9rem .55rem 0; border-bottom: 1px solid var(--line) }
-ul { padding-left: 1.2rem; margin: 0 } li { margin: .4rem 0; max-width: 66ch }
+ul { padding-left: 1.2rem; margin: 0 } li { margin: .5rem 0; max-width: 66ch }
 footer { border-top: 1px solid var(--line); padding-top: 1.5rem; padding-bottom: 3rem; color: var(--soft); font-size: .92rem }
-.warning { border-left: .25rem solid var(--mark); padding: .75rem 1rem; background: var(--card) }
+.warning { border-left: .25rem solid var(--mark); padding: .85rem 1.05rem; background: var(--card); margin: 1.25rem 0; max-width: 66ch }
 .warning strong { color: var(--mark) }
+.warning p:last-child { margin-bottom: 0 }
 </style>
 </head>
 <body>
@@ -48,28 +51,35 @@ footer { border-top: 1px solid var(--line); padding-top: 1.5rem; padding-bottom:
   <div class="name"><span>t3ossimilator</span><a href="https://github.com/jhammond045/t3ossimilator">GitHub</a></div>
 
   <div class="hero">
-    <h1>Give coding agents a desktop on your Linux PC.</h1>
-    <p class="lead"><a href="https://github.com/pingdotgg/t3os">t3os</a> erases the disk when it installs. T3OS Assimilator adds its coding-agent setup to Debian 13, Ubuntu 22.04, Arch Linux or Omarchy 4 in place.</p>
-    <p class="warning"><strong>Warning! Elective Linux lobotomy.</strong> Your perfectly good laptop could spend all night working with the lid shut. An agent with unrestricted sudo can do anything root can do. Make a backup you can restore. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/DISCLAIMER.md">Read the disclaimer</a>.</p>
-    <div class="run"><code id="install">curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh</code><button type="button" data-copy="install">Copy</button></div>
-    <p class="small">Guided setup uses sudo. Choose modules, review the plan and confirm before it applies the changes.</p>
-    <p>Preview the plan first without root.</p>
+    <h1>The t3os agent setup, without wiping your disk.</h1>
+    <p class="lead"><a href="https://github.com/pingdotgg/t3os">t3os</a> sets up a spare PC for Claude Code, Codex, and T3 Code by erasing the drive. t3ossimilator brings its 0.0.9 setup to an existing Debian 13, Ubuntu 22.04, Arch Linux, or Omarchy 4 install in place, leaving your partitions, kernel, and boot loader alone.</p>
+    <div class="warning">
+      <p><strong>Fair warning: this lobotomizes a perfectly good Linux install.</strong> A laptop that used to sleep with the lid shut can spend the night compiling Chromium in your backpack, and an agent with passwordless sudo can do anything root can do, including wiping a backup that is still plugged in.</p>
+      <p>Make a backup you can restore, then unplug it. Version 0.1.0 is new: tested across 20 VM runs, never on real hardware, never on encrypted, LVM, or RAID disks, and never signed in to services. The Omarchy tests used Arch with Omarchy packages without the full desktop. Read the <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/DISCLAIMER.md">disclaimer</a> and <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/TESTED.md">test report</a>.</p>
+    </div>
+
+    <p class="cmd-label">Preview what would change first (no root, changes nothing):</p>
     <div class="run"><code id="plan">curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh -s -- plan</code><button type="button" data-copy="plan">Copy</button></div>
-    <p class="small">You can <a href="install.sh">read the script</a> first. It checks the download against SHA-256 from the same release. This catches corruption, but cannot detect replacement of both files.</p>
+
+    <p class="cmd-label">Run the guided setup (uses sudo, asks before applying):</p>
+    <div class="run"><code id="install">curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh</code><button type="button" data-copy="install">Copy</button></div>
+
+    <p class="small">You can <a href="install.sh">read the script</a> first. It checks the download against <code>SHA256SUMS</code> from the same release, catching corruption, though someone who replaces both files can make them match.</p>
   </div>
 
   <section>
-    <h2>Choose a preset</h2>
-    <div class="three">
-      <div><h3>Minimal</h3><p>Install command-line tools, raise file limits, add system-wide agent instructions, check hardware and sync the clock.</p></div>
-      <div><h3>Standard</h3><p>Add separate agent screens, a browser, Claude Code, Codex, T3 Code, development tools, network repair and the option to stay awake.</p></div>
-      <div><h3>Full</h3><p>Add Tailscale and performance settings. Decide separately whether to allow passwordless sudo, disable SSH passwords or add a firewall.</p></div>
-    </div>
-  </section>
-
-  <section>
-    <h2>Review the approvals</h2>
-    <p>Standard leaves sudo, SSH, firewall and AppArmor policy alone. Each listed risk needs approval, even with <code>--yes</code>. Saved approvals carry over to later runs.</p>
+    <h2>Presets and approvals</h2>
+    <dl class="presets">
+      <dt><code>minimal</code></dt>
+      <dd>CLI tools, higher file limits, system-wide agent instructions, hardware checks and fixes, and clock sync.</dd>
+      <dt><code>standard</code></dt>
+      <dd>Default. Adds agent screens, a browser, Claude Code, Codex, T3 Code, dev tools, updates, network repair, and sleep, Wi-Fi, and <code>/tmp</code> tweaks. Leaves sudo, SSH, firewall, and AppArmor alone.</dd>
+      <dt><code>full</code></dt>
+      <dd>Adds Tailscale, local discovery, IPv4 preference, performance and battery settings, crash recovery, and optional security modules.</dd>
+      <dt><code>none</code></dt>
+      <dd>Start empty and pick modules with <code>--enable</code>.</dd>
+    </dl>
+    <p>Each risk needs its own approval before it runs, also with <code>--yes</code>, and saved approvals carry over to later runs. Agent screens share one user account's files and logins, and approved third-party installers run as that user. Read <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/SECURITY-CHOICES.md">security choices</a>.</p>
 <pre tabindex="0"><span>$ t3ossimilator plan --preset standard --approve always-on</span>
 
 Network repair
@@ -79,18 +89,21 @@ Network repair
 New GitHub CLI
   <i>APPROVE</i>  /etc/apt/sources.list.d/t3ossimilator-github-cli.list  <span>new file</span>
            needs: vendor-repos</pre>
+  </section>
+
+  <section>
+    <h2>Keeping your way back in</h2>
     <ul>
-      <li><strong>Undo a run.</strong> <code>sudo t3ossimilator rollback</code> works backward through recorded changes. Tools and logins in your home folder stay.</li>
-      <li><strong>Test SSH access.</strong> Run <code>sudo t3ossimilator confirm</code> from a new connection. The default five-minute timer to undo unconfirmed SSH and firewall changes does not survive a restart.</li>
-      <li><strong>Check unused packages.</strong> <code>t3ossimilator slim</code> lists candidates. Removal requires approval for every package, including dependents.</li>
-      <li><strong>Set up another PC.</strong> Copy the config, review the approvals and make a new plan there.</li>
+      <li>When SSH or firewall rules change, keep your current session open and run <code>sudo t3ossimilator confirm</code> from a new connection. Otherwise a five-minute timer tries to undo those changes, though it does not survive a restart.</li>
+      <li><code>sudo t3ossimilator rollback</code> undoes recorded files, packages, and services while leaving tools and logins in your home folder alone. If the PC will not boot, <code>recover.sh</code> restores recorded files from any Linux live USB (<a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/RECOVERY.md">recovery guide</a>).</li>
+      <li><code>sudo t3ossimilator slim</code> only lists unused packages and their dependents; every removal needs explicit approval.</li>
+      <li>To repeat a setup on another PC, copy <code>/etc/t3ossimilator/config.toml</code>, review the account and approvals, and make a fresh plan there.</li>
     </ul>
   </section>
 
   <section>
-    <h2>How close is it to t3os?</h2>
-    <p>The comparison covers 39 features of t3os 0.0.9. The installer never repartitions or formats disks, replaces the kernel or changes the boot loader.</p>
-    <p>Two features are missing. No system gets the separate disk volumes of t3os, and Debian and Ubuntu keep their own kernel. The <code>t3os</code> command, its USB installer and its look are left out on purpose.</p>
+    <h2>How it compares with t3os 0.0.9</h2>
+    <p>Depending on the distribution, 33 or 34 of 39 features are covered. No distribution gets t3os's separate disk volumes, and Debian and Ubuntu keep their own kernels. Arch gets Chromium because Chrome is in the AUR, Ubuntu 22.04 draws screens on the CPU, Btrfs skips the swap file so snapshots keep working, and the <code>t3os</code> command, USB installer, branding, and update notices are left out.</p>
     <div class="wide"><table>
       <thead><tr><th>System</th><th>Covered</th><th>Missing</th><th>Left out or not needed</th></tr></thead>
       <tbody>
@@ -102,21 +115,11 @@ New GitHub CLI
 <!-- /parity -->
       </tbody>
     </table></div>
-    <p class="small" style="margin-top:1rem">Some features work differently or need approval. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/PARITY.md">See every part and difference</a>.</p>
-  </section>
-
-  <section>
-    <h2>Before you start</h2>
-    <ul>
-      <li>You need a 64-bit Intel or AMD PC, systemd, Python 3.10 or newer, and 2 to 10 GB of free disk.</li>
-      <li>Version 0.1 is new. Testing used virtual machines only, never real hardware. The Omarchy VM ran Arch with Omarchy packages, without a full Omarchy desktop. Nobody signed in to any service. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/TESTED.md">What was tested</a></li>
-      <li>After approval, setup downloads and runs third-party installers as your user. Separate screens share that account’s files and logins.</li>
-      <li>If the PC will not boot, use <code>recover.sh</code> from any Linux live USB to restore recorded files. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/RECOVERY.md">Recovery</a></li>
-    </ul>
+    <p class="small" style="margin-top:1rem">Needs x86-64, systemd, Python 3.10+, a regular user account, and 2 to 10 GB of disk (update Arch and Omarchy fully first). <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/PARITY.md">See every feature and difference</a>.</p>
   </section>
 </main>
 <footer>
-  <p>An independent project under the <a href="https://github.com/jhammond045/t3ossimilator/blob/main/LICENSE">MIT license</a>. No affiliation with or endorsement by T3 Tools Inc., Canonical, Debian, Arch Linux, Omarchy, Anthropic, OpenAI or Google.</p>
+  <p>An independent project under the <a href="https://github.com/jhammond045/t3ossimilator/blob/main/LICENSE">MIT license</a> (<a href="https://github.com/jhammond045/t3ossimilator/blob/main/THIRD_PARTY.md">third-party notices</a> · <a href="https://github.com/jhammond045/t3ossimilator/blob/main/SECURITY.md">security</a>). No affiliation with or endorsement by T3 Tools Inc., Canonical, Debian, Arch Linux, Omarchy, Anthropic, OpenAI, or Google.</p>
 </footer>
 <script>
 for (const button of document.querySelectorAll("[data-copy]")) button.addEventListener("click", async () => {
