@@ -35,7 +35,7 @@ Compared with [t3os 0.0.9](https://github.com/pingdotgg/t3os/releases/tag/v0.0.9
 | [Restart after a crash](#crash) | opt-in | opt-in | opt-in | opt-in | `crash-restart` |
 | [Repairs the network after an outage](#net) | adapted | adapted | adapted | adapted | `net-watchdog` |
 | [Hardware checks, and fixes for known devices](#hardware) | same | same | same | same | `hardware-checks` |
-| [Wi-Fi without power saving](#wifi-power) | **gap** | **gap** | **gap** | **gap** | – |
+| [Wi-Fi without power saving](#wifi-power) | adapted | adapted | adapted | adapted | `wifi-full-power` |
 | [Right clock](#clock) | adapted | adapted | adapted | adapted | `time-sync` |
 | [/tmp on the disk](#tmp) | same | built in | same | same | `tmp-on-disk` |
 | [Swap](#swap) | opt-in | opt-in | opt-in | built in | `swap` |
@@ -54,14 +54,13 @@ Compared with [t3os 0.0.9](https://github.com/pingdotgg/t3os/releases/tag/v0.0.9
 
 | | same | adapted | opt-in | built in | does not apply | gap |
 |---|---|---|---|---|---|---|
-| Debian 13 | 11 | 9 | 12 | 1 | 3 | 3 |
-| Ubuntu 22.04 | 9 | 10 | 14 | 1 | 2 | 3 |
-| Arch Linux | 6 | 11 | 12 | 4 | 4 | 2 |
-| Omarchy 4 | 7 | 10 | 10 | 6 | 4 | 2 |
+| Debian 13 | 11 | 10 | 12 | 1 | 3 | 2 |
+| Ubuntu 22.04 | 9 | 11 | 14 | 1 | 2 | 2 |
+| Arch Linux | 6 | 12 | 12 | 4 | 4 | 1 |
+| Omarchy 4 | 7 | 11 | 10 | 6 | 4 | 1 |
 
 ## Gaps
 
-- **Wi-Fi without power saving** (everywhere): It needs networkd-dispatcher. By hand, with NetworkManager: `nmcli connection modify NAME 802-11-wireless.powersave 2`.
 - **Separate XFS volumes for /home and T3 Code's data** (everywhere): An installed disk keeps its layout. So a full /home can stop T3 Code, and worktrees are not free copies on ext4.
 - **Newer kernel with an automatic fallback** (Debian 13, Ubuntu 22.04): A kernel from another release can leave a PC that does not start. The PC keeps its kernel. Ubuntu has `linux-generic-hwe-22.04`, Debian has backports.
 
@@ -70,7 +69,7 @@ Compared with [t3os 0.0.9](https://github.com/pingdotgg/t3os/releases/tag/v0.0.9
 <a id="tools"></a>
 ### Command line tools for agents
 
-The packages have other names on Arch. There is no apt lock to wait for: a second pacman stops at once.
+The packages have other names on Arch. There is no apt lock to wait for: a second pacman stops at once. For a command over SSH, use a login shell there (`ssh HOST bash -lc 'claude --version'`): the bash of Arch does not read `.bashrc` for it.
 
 - Tests: `standard` (tests/vm)
 - Files of t3os: `etc/apt/apt.conf.d/55t3os-lock`, `usr/local/lib/t3os/packages.sh`
@@ -254,9 +253,11 @@ Each fix is installed only when the PC has that device.
 <a id="wifi-power"></a>
 ### Wi-Fi without power saving
 
-It needs networkd-dispatcher. By hand, with NetworkManager: `nmcli connection modify NAME 802-11-wireless.powersave 2`.
+A setting of NetworkManager if the PC has that, and a udev rule if not. t3os does it with networkd-dispatcher. Needs `always-on`, and counts after a restart. Tested with a simulated card, not a real one.
 
+- Tests: `wifi` (tests/vm)
 - Files of t3os: `etc/networkd-dispatcher/routable.d/50-t3os-wifi-powersave`
+- Needs `--approve`: `always-on`
 
 <a id="clock"></a>
 ### Right clock

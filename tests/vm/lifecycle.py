@@ -23,7 +23,7 @@ IMAGES = {"debian": "debian-13.qcow2", "ubuntu": "ubuntu-22.04.img", "arch": "ar
 T = "/root/t3ossimilator"
 SNAPSHOT = r"""
 export LC_ALL=C
-cd /; { find etc usr/local home root/.ssh -xdev \( -type f -o -type l \) 2>/dev/null | grep -vE '^(etc/ld.so.cache|etc/.pwd.lock|home/dev/\.cache|home/dev/\.bash_history)' |
+cd /; { find etc usr/local home root/.ssh -xdev \( -type f -o -type l \) 2>/dev/null | grep -vE '^(etc/ld.so.cache|etc/.updated|etc/.pwd.lock|home/dev/\.cache|home/dev/\.bash_history)' |
  sort | while read -r f; do if [ -L "$f" ]; then echo "L $(readlink "$f") $f"; else echo "F $(sha256sum <"$f" | cut -c1-16) $(stat -c %a:%U:%G "$f") $f"; fi; done; }
 """
 PACKAGES = {"apt": "dpkg-query -W -f '${db:Status-Status} ${Package}\\n' | sed -n 's/^installed //p' | sort", "pacman": "pacman -Qq | sort"}
@@ -100,12 +100,12 @@ class Test:
         self.check("no user service failed", not failed.strip(), failed)
         self.run("t3os doctor runs", "runuser -l dev -c 'python3 /usr/local/bin/t3os-doctor' || true")
         # a local change stays
-        self.vm.ssh("echo '# mine' >>/etc/sysctl.d/90-t3os.conf; echo 'alias mine=true' >>/home/dev/.bashrc; rm /etc/systemd/sleep.conf.d/90-t3os.conf")
+        self.vm.ssh("echo '# mine' >>/etc/security/limits.d/90-t3os.conf; echo 'alias mine=true' >>/home/dev/.bashrc; rm /etc/systemd/sleep.conf.d/90-t3os.conf")
         drift = self.run("plan keeps local changes", "t3ossimilator plan", (0,))
         self.check("it says which", drift.stdout.count("keep ") >= 2, drift.stdout)
         undo = self.run("rollback of everything", "t3ossimilator rollback --all --yes", must=True)
         self.check("rollback keeps a file that was changed later", "90-t3os.conf was changed after the run" in undo.stdout, undo.stdout)
-        self.vm.ssh("rm -f /etc/sysctl.d/90-t3os.conf; sed -i '/alias mine/d' /home/dev/.bashrc")
+        self.vm.ssh("rm -f /etc/security/limits.d/90-t3os.conf; sed -i '/alias mine/d' /home/dev/.bashrc")
         self.compare(files, packages)
         self.vm.reboot()
         self.check("the PC starts after the rollback", self.vm.ssh("true", user="dev").returncode == 0)
@@ -115,8 +115,10 @@ class Test:
 
     def agents(self, when: str) -> None:
         """What an agent uses, over plain SSH as the user."""
-        r = self.as_dev("for t in git gh jq rg fd tmux claude codex t3 node bun uv; do command -v $t >/dev/null || echo missing $t; done")
-        self.check(f"plain SSH finds the tools {when}", r.returncode == 0 and not r.stdout.strip(), r.stdout + r.stderr)
+        # The bash of Arch reads no .bashrc for a plain `ssh HOST command`. docs/PARITY.md says to use a login shell there.
+        shell = "bash -lc" if self.family == "pacman" else "eval"
+        r = self.as_dev(f"{shell} 'for t in git gh jq rg fd tmux claude codex t3 node bun uv; do command -v $t >/dev/null || echo missing $t; done'")
+        self.check(f"SSH finds the tools {when}", r.returncode == 0 and not r.stdout.strip(), r.stdout + r.stderr)
         r = self.as_dev("for i in $(seq 45); do curl -s -o /dev/null --max-time 5 http://127.0.0.1:3773/ && break; sleep 2; done; systemctl --user is-active t3code.service; curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:3773/; echo; ss -Htln 'sport = :3773'")
         self.check(f"T3 Code answers, only on this PC {when}", r.stdout.startswith("active\n") and "0.0.0.0:3773" not in r.stdout and "*:3773" not in r.stdout and "\n000" not in r.stdout, r.stdout + r.stderr)
         r = self.as_dev("python3 - <<'PY'\n" + AGENT + "\nPY")
@@ -211,6 +213,31 @@ class Test:
         self.check("the PC starts after the rollback", self.vm.ssh("true", user="dev").returncode == 0)
 
     # ------------------------------------------------------------------
+    def wifi(self) -> None:
+        """Wi-Fi power saving, with the simulated cards of the kernel. Ubuntu with NetworkManager, the others without."""
+        manager = self.distro == "ubuntu"
+        prepare = {"ubuntu": "apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y linux-modules-extra-$(uname -r) network-manager hostapd iw >/dev/null 2>&1",
+                   "debian": "apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y iw >/dev/null 2>&1"}.get(self.distro, "pacman -S --noconfirm --needed iw >/dev/null 2>&1")
+        self.run("prepare simulated Wi-Fi cards", f"{prepare}; echo mac80211_hwsim >/etc/modules-load.d/hwsim.conf; modprobe mac80211_hwsim radios=2 && sleep 2 && ls -d /sys/class/net/*/phy80211", must=True)
+        card = "card=$(ls -d /sys/class/net/*/phy80211 | head -1 | cut -d/ -f5); other=$(ls -d /sys/class/net/*/phy80211 | tail -1 | cut -d/ -f5); "
+        ready = card + "sleep 3; "
+        if manager:  # it sets this when it connects, so there has to be a network
+            ready += ("nmcli device set $other managed no; printf 'interface=%s\\nssid=refit\\nchannel=1\\nhw_mode=g\\n' $other >/tmp/ap.conf; pkill hostapd; hostapd -B /tmp/ap.conf >/dev/null; "
+                      "nmcli -t connection show refit >/dev/null 2>&1 || nmcli connection add type wifi ifname $card con-name refit ssid refit ipv4.method link-local ipv6.method disabled >/dev/null; "
+                      "for i in $(seq 20); do nmcli -w 20 connection up refit >/dev/null 2>&1 && break; sleep 2; done; ")
+        look = ready + "iw dev $card get power_save"
+        before = self.vm.ssh(look, timeout=300)
+        self.check("the card saves power before", "Power save: on" in before.stdout, before.stdout + before.stderr)
+        self.run("nothing without the approval", f"{T} apply --user dev --preset none --enable wifi-full-power --yes", (3,))
+        self.run("apply", f"{T} apply --user dev --preset none --enable wifi-full-power --approve always-on --yes", must=True)
+        self.vm.reboot()
+        after = self.vm.ssh(look, timeout=300)
+        self.check("the card does not save power after the restart", "Power save: off" in after.stdout, after.stdout + after.stderr)
+        self.run("rollback", "t3ossimilator rollback --all --yes", must=True)
+        self.vm.reboot()
+        again = self.vm.ssh(look, timeout=300)
+        self.check("the card saves power again after the rollback", "Power save: on" in again.stdout, again.stdout + again.stderr)
+
     def slim(self) -> None:
         extra = {"apt": "DEBIAN_FRONTEND=noninteractive apt-get install -y cups modemmanager thunderbird popularity-contest >/dev/null 2>&1",
                  "pacman": "pacman -S --noconfirm --needed cups modemmanager system-config-printer >/dev/null 2>&1"}
@@ -251,7 +278,7 @@ class Test:
             self.vm.stop()
         bad = [r for r in self.results if not r["ok"]]
         (self.out / "results.json").write_text(json.dumps({"distro": self.distro, "scenario": self.scenario, "program": PROGRAM, "checks": self.results}, indent=1))
-        owner = os.stat(RESULTS)  # the container is root, and the person who runs the tests is not
+        owner = os.stat(self.out.parent)  # the container is root, and the person who runs the tests is not
         for path in (self.out, *self.out.iterdir()):
             os.chown(path, owner.st_uid, owner.st_gid)
         print(f"== {self.distro} {self.scenario}: {len(self.results) - len(bad)} of {len(self.results)} checks passed", flush=True)

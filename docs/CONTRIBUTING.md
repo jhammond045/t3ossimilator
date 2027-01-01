@@ -31,6 +31,17 @@ Never try changes on a PC that you need.
 2. All tests, also the VM tests, on the commit that you release. `tests/vm/report.py`.
 3. Build, and compare with a second build on another PC.
 4. Sources for the GPL parts of the image: `live/sources.sh dist/*.iso sources/`.
-5. Tag, and upload `dist/*` with the sources. Sign `SHA256SUMS`, for example with `minisign` or a signed tag.
+5. Push the tag `v<version>`. `.github/workflows/release.yml` builds everything and makes a **draft** release. Compare its `SHA256SUMS` with yours, add the sources, and publish it.
+   It must be a normal release and not a pre-release: the one-line installer takes the newest normal one. Sign the tag if you have a key.
+
+## The home page and the one-line installer
+
+`site/` is the home page, with `install.sh`. `.github/workflows/pages.yml` publishes it from `main`, and only when the repository is public. In the repository's settings, "Pages" needs "GitHub Actions" as
+its source. In a fork, change the address in `site/` and `README.md`. To try the script against your own build:
+
+```sh
+python3 -m http.server -d dist 8000 &
+T3OSSIMILATOR_FROM=http://127.0.0.1:8000 sh site/install.sh plan
+```
 
 Keep this project generic: no names, addresses or keys of anybody's machines. A unit test looks for some.

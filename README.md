@@ -19,13 +19,28 @@ It is an independent project. It is not made, checked or supported by T3 Tools I
 You need systemd, Python 3.10 or newer, x86-64, and 2 to 10 GB of free disk, depending on the modules.
 
 ```sh
+curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh
+```
+
+It asks what you want, shows every change, and makes them after your yes. To only look, without root:
+
+```sh
+curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh -s -- plan
+```
+
+[The script](site/install.sh) downloads the newest release, compares it with its `SHA256SUMS`, and starts it. Both files come from the same release,
+so this finds a damaged download, and not a release that somebody replaced. To check against a hash from elsewhere, set `T3OSSIMILATOR_SHA256`.
+
+### Without the script
+
+```sh
 chmod +x t3ossimilator
 ./t3ossimilator plan          # shows what would change. Needs no root and changes nothing
 sudo ./t3ossimilator          # asks questions, shows the changes, and makes them after your yes
 ```
 
 Get the file from a release and compare it with `SHA256SUMS`, or [build it](docs/CONTRIBUTING.md#build): the same commit gives the same bytes.
-There is also a `.deb`, a `PKGBUILD`, and a [live USB](docs/LIVE-USB.md) for a PC that does not start or that you want to refit from outside.
+There is also a `.deb`, a `PKGBUILD`, and a [live USB](docs/LIVE-USB.md) to refit or repair a PC that does not start.
 
 On Arch and Omarchy, update the whole system first. This program never does a partial upgrade.
 

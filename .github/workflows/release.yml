@@ -1,0 +1,17 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag must be the version
+        run: test "v$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/t3ossimilator/__init__.py)" = "$GITHUB_REF_NAME"
+      - run: python3 tools/build.py && live/build.sh && python3 tools/build.py
+      # A draft: a person compares it with a build on another PC, adds the sources of live/sources.sh, and publishes it.
+      - run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file CHANGELOG.md dist/*
+        env: { GH_TOKEN: "${{ github.token }}" }

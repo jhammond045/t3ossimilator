@@ -17,6 +17,7 @@ from t3ossimilator.modules import MODULES, RISKS  # noqa: E402
 from t3ossimilator.resources import data, distro_files, lock  # noqa: E402
 
 DOC = ROOT / "docs/PARITY.md"
+SITE = ROOT / "site/index.html"
 WORDS = {"same": "same", "adapted": "adapted", "optin": "opt-in", "native": "built in", "none": "–", "gap": "**gap**"}
 WORKS = ("same", "adapted", "optin")
 NO_TEST = {"terminals", "screens-tailnet", "battery"}  # said openly in the document
@@ -98,16 +99,30 @@ def document(table: dict) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
+def home_page(table: dict, page: str) -> str:
+    """The home page with the same numbers."""
+    rows = []
+    for d, name in table["distros"].items():
+        states = [status(f, d) for f in table["feature"]]
+        gaps, none = states.count("gap"), states.count("none")
+        rows.append(f"        <tr><td>{name}</td><td>{len(states) - gaps - none}</td><td>{gaps}</td><td>{none}</td></tr>\n")
+    start, rest = page.split("<!-- parity -->\n")
+    return start + "<!-- parity -->\n" + "".join(rows) + "<!-- /parity -->" + rest.split("<!-- /parity -->")[1]
+
+
 def main() -> int:
     table = data("parity.toml")
-    scenarios = {"standard", "full", "slim", "live"}
+    scenarios = {"standard", "full", "slim", "wifi", "live"}
     bad = problems(table, scenarios)
     text = document(table)
     if "--check" in sys.argv:
         if not DOC.exists() or DOC.read_text() != text:
             bad.append("docs/PARITY.md is old: run tools/parity.py")
+        if SITE.read_text() != home_page(table, SITE.read_text()):
+            bad.append("site/index.html is old: run tools/parity.py")
     elif not bad:
         DOC.write_text(text)
+        SITE.write_text(home_page(table, SITE.read_text()))
     for line in bad:
         print(f"parity: {line}", file=sys.stderr)
     print(f"{len(table['feature'])} features, {len(MODULES)} modules, {len(RISKS)} risks, t3os {lock()['version']}: {'ok' if not bad else f'{len(bad)} problems'}")

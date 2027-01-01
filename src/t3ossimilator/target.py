@@ -3,6 +3,7 @@
 Every read, write and command goes through Target, so the same plan works on both.
 """
 import contextlib
+import glob
 import grp
 import os
 import pwd
@@ -90,7 +91,8 @@ class Target:
 
     def glob(self, pattern: str) -> list[str]:
         """Target paths that match an absolute pattern."""
-        return sorted("/" + str(p.relative_to(self.root)) for p in self.root.glob(pattern.lstrip("/")))
+        # Not Path.glob: before Python 3.12 that one skips a link whose target is not there.
+        return sorted("/" + name for name in glob.glob(pattern.lstrip("/"), root_dir=self.root))
 
     def write(self, path: str, data: bytes, mode: int, owner: "tuple[int, int]" = (0, 0)) -> None:
         """Replaces the file in one step, so a power cut leaves the old or the new one."""

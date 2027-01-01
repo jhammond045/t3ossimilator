@@ -12,7 +12,7 @@ jobs:
         image: ["ubuntu:22.04", "debian:13", "archlinux:latest"] # the oldest and the newest Python
     container: ${{ matrix.image }}
     steps:
-      - run: if command -v apt-get; then apt-get update -qq && apt-get install -y -qq git python3 ca-certificates shellcheck; else pacman -Syu --noconfirm git python shellcheck; fi
+      - run: if command -v apt-get; then apt-get update -qq && apt-get install -y -qq git python3 ca-certificates curl shellcheck; else pacman -Syu --noconfirm git python curl shellcheck; fi
       - uses: actions/checkout@v4
       - run: PYTHONPATH=tests/unit python3 -m unittest discover -s tests/unit
       - run: python3 tools/parity.py --check

@@ -22,7 +22,7 @@ title = "Command line tools for agents"
 modules = ["base-tools"]
 upstream = ["etc/apt/apt.conf.d/55t3os-lock", "usr/local/lib/t3os/packages.sh"]
 status = { debian = "same", ubuntu = "same", arch = "adapted", omarchy = "adapted" }
-difference = "The packages have other names on Arch. There is no apt lock to wait for: a second pacman stops at once."
+difference = "The packages have other names on Arch. There is no apt lock to wait for: a second pacman stops at once. For a command over SSH, use a login shell there (`ssh HOST bash -lc 'claude --version'`): the bash of Arch does not read `.bashrc` for it."
 tests = ["standard"]
 
 [[feature]]
@@ -229,11 +229,11 @@ tests = ["standard"]
 [[feature]]
 id = "wifi-power"
 title = "Wi-Fi without power saving"
-modules = []
+modules = ["wifi-full-power"]
 upstream = ["etc/networkd-dispatcher/routable.d/50-t3os-wifi-powersave"]
-status = { all = "gap" }
-difference = "It needs networkd-dispatcher. By hand, with NetworkManager: `nmcli connection modify NAME 802-11-wireless.powersave 2`."
-tests = []
+status = { all = "adapted" }
+difference = "A setting of NetworkManager if the PC has that, and a udev rule if not. t3os does it with networkd-dispatcher. Needs `always-on`, and counts after a restart. Tested with a simulated card, not a real one."
+tests = ["wifi"]
 
 [[feature]]
 id = "clock"

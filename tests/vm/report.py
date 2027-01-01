@@ -10,6 +10,7 @@ NAMES = {"debian": "Debian 13", "ubuntu": "Ubuntu 22.04", "arch": "Arch Linux", 
 WHAT = {
     "standard": "The standard preset from start to end: the plan changes nothing; apply; `verify`; a second apply changes nothing; restart; a browser on an agent's screen, driven through the MCP server as Claude Code does it; T3 Code answers on this PC only; local changes stay; rollback gives back every file in `/etc`, `/usr/local` and the home folder, and every package.",
     "full": "The security choices: nothing without its approval; sudo, sshd, firewall and sleep settings do what they say; an unconfirmed change goes back by itself; a new connection confirms; restart; without a key, password logins stay; rollback.",
+    "wifi": "Wi-Fi power saving is off after the change and on again after the rollback, with simulated cards: through NetworkManager on Ubuntu, through udev on the others.",
     "slim": "Slimming: candidates with all that depends on them; no removal without each name; SSH, systemd, Python, sudo and libc are refused even with an approval; exactly the approved packages go; rollback brings them and their settings back.",
     "bios": "BIOS start from USB. The wizard over a serial console, with a second system on another disk. That disk is the same to the last byte afterwards. The refitted system starts, finishes by itself, passes `verify`, and can go back.",
     "uefi": "UEFI start with Secure Boot on. Looking changes no byte of the disk. Scripted plan and apply; a wrong host name stops it; the system starts, finishes, passes `verify`, and can go back.",
@@ -29,11 +30,11 @@ def main() -> None:
     for program, tests in programs.items():
         which = "All tests ran" if len(programs) == 1 else f"These ran: {', '.join(tests)}"
         out[4:4] = [f"{which} with the program `t3ossimilator` with the SHA-256 `{program or 'unknown'}`.", ""]
-    failed = []
+    failed, seconds = [], re.compile(r" \(\d+ s\)$")
     for r in results:
         good = sum(c["ok"] for c in r["checks"])
         out.append(f"| {NAMES[r['distro']]} | {r['scenario']} | {good} of {len(r['checks'])} |")
-        failed += [f"- {NAMES[r['distro']]}, {r['scenario']}: {re.sub(r' \\(\\d+ s\\)$', '', c['name'])}" for c in r["checks"] if not c["ok"]]
+        failed += [f"- {NAMES[r['distro']]}, {r['scenario']}: {seconds.sub('', c['name'])}" for c in r["checks"] if not c["ok"]]
     if failed:
         out += ["", "**These failed:**", "", *failed]
     out += ["", "## What each test does", ""]

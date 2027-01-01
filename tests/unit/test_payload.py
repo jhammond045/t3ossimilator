@@ -47,14 +47,14 @@ class Payload(unittest.TestCase):
     @unittest.skipUnless(shutil.which("shellcheck"), "shellcheck is not installed")
     def test_shellcheck(self):
         own = [str(p) for p, t in texts() if "payload/own" in str(p) and t.startswith("#!") and "sh" in t.partition("\n")[0]]
-        scripts = [str(p) for p in [*ROOT.glob("live/*.sh"), *ROOT.glob("tests/**/*.sh"), *ROOT.glob("tools/*.sh")]]
+        scripts = [str(p) for p in [*ROOT.glob("live/*.sh"), *ROOT.glob("tests/**/*.sh"), *ROOT.glob("tools/*.sh"), *ROOT.glob("site/*.sh")]]
         done = subprocess.run(["shellcheck", "-S", "warning", *own, *scripts], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stdout)
 
     def test_no_word_about_a_private_machine(self):
         # Names that only make sense on the PCs of one person. Keep this generic.
         pattern = re.compile(r"\b(fleet\d|gnome\d)\b|\.ts\.net|192\.168\.\d+\.[1-9]|BEGIN (RSA|OPENSSH|EC) PRIVATE|ghp_|sk-ant-|tskey-", re.I)
-        for path in [*ROOT.glob("*.md"), *ROOT.glob("docs/*"), *SRC.rglob("*.py"), *SRC.rglob("*.toml"), *ROOT.glob("live/*"), *ROOT.glob("packaging/*"), *ROOT.glob("tools/*")]:
+        for path in [*ROOT.glob("*.md"), *ROOT.glob("docs/*"), *SRC.rglob("*.py"), *SRC.rglob("*.toml"), *ROOT.glob("live/*"), *ROOT.glob("packaging/*"), *ROOT.glob("tools/*"), *ROOT.glob("site/*")]:
             if path.is_file():
                 self.assertIsNone(pattern.search(path.read_text(errors="replace")), path)
 

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>t3ossimilator: t3os benefits for the Linux you already have</title>
+<meta name="description" content="Adds the coding-agent setup of t3os to an installed Debian, Ubuntu, Arch or Omarchy. No reinstall. See every change first, and undo it later.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23b4451f'/%3E%3Cpath d='M4 5l3 3-3 3M8.5 11H12' stroke='%23fff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+<style>
+:root { --bg: #f7f5f0; --ink: #1e1d1a; --soft: #625e55; --line: #d9d4c8; --card: #fffefb; --mark: #a83c18; --good: #2c6b3f; --term: #1d1c19; --term-ink: #ebe7dc; --term-soft: #a39d8f; --term-mark: #f09a72; --term-good: #8fc79b }
+@media (prefers-color-scheme: dark) { :root { --bg: #171613; --ink: #ece8de; --soft: #a8a294; --line: #35322b; --card: #1f1d19; --mark: #f09a72; --good: #8fc79b; --term: #0e0d0b } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, sans-serif }
+main, footer { max-width: 62rem; margin: auto; padding: 0 1.25rem }
+code, pre { font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: .88em }
+h1, h2 { line-height: 1.15; letter-spacing: -.02em; text-wrap: balance }
+h1 { font-size: clamp(2.1rem, 6vw, 3.6rem); margin: 0 0 1rem; max-width: 17ch }
+h2 { font-size: 1.6rem; margin: 0 0 .75rem }
+h3 { margin: 0 0 .3rem; font-size: 1.05rem }
+p { margin: 0 0 1rem; max-width: 66ch }
+a { color: inherit; text-decoration-color: var(--mark); text-underline-offset: .2em }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px }
+.name { font: 600 1rem ui-monospace, Menlo, Consolas, monospace; display: flex; justify-content: space-between; gap: 1rem; padding: 1.5rem 0 }
+.hero { padding: clamp(2rem, 7vw, 5rem) 0 3rem }
+.lead { font-size: 1.2rem; color: var(--soft) }
+.run { display: flex; align-items: stretch; background: var(--term); color: var(--term-ink); border-radius: .5rem; margin: 1.75rem 0 .75rem; overflow: hidden }
+.run code { flex: 1; min-width: 0; padding: 1rem 1.1rem; overflow-x: auto; white-space: nowrap }
+.run button { border: 0; border-left: 1px solid #45423a; background: none; color: inherit; font: inherit; font-size: .9rem; padding: 0 1.1rem; cursor: pointer; min-width: 5.5rem }
+.run button:hover { background: #33302a }
+.small { font-size: .95rem; color: var(--soft) }
+section { border-top: 1px solid var(--line); padding: 3rem 0 }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.75rem; margin-top: 1.5rem }
+.three p { margin: 0; color: var(--soft) }
+pre { background: var(--term); color: var(--term-ink); border-radius: .5rem; padding: 1.1rem; overflow-x: auto; line-height: 1.55; margin: 1.25rem 0 }
+pre b { color: var(--term-good); font-weight: 600 } pre i { color: var(--term-mark); font-style: normal; font-weight: 600 } pre span { color: var(--term-soft) }
+.wide { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
+th, td { text-align: left; padding: .55rem .9rem .55rem 0; border-bottom: 1px solid var(--line) }
+ul { padding-left: 1.2rem; margin: 0 } li { margin: .4rem 0; max-width: 66ch }
+footer { border-top: 1px solid var(--line); padding-top: 1.5rem; padding-bottom: 3rem; color: var(--soft); font-size: .92rem }
+</style>
+</head>
+<body>
+<main>
+  <div class="name"><span>t3ossimilator</span><a href="https://github.com/jhammond045/t3ossimilator">GitHub</a></div>
+
+  <div class="hero">
+    <h1>t3os benefits for the Linux you already have.</h1>
+    <p class="lead"><a href="https://github.com/pingdotgg/t3os">t3os</a> turns a spare PC into a machine for coding agents, and erases its disk to do that. t3ossimilator adds the same setup to an installed Debian, Ubuntu, Arch or Omarchy. Your system and your files stay.</p>
+    <div class="run"><code id="install">curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh</code><button type="button" data-copy="install">Copy</button></div>
+    <p class="small">It asks what you want, shows every change, and waits for your yes.</p>
+    <p>To only look, without root:</p>
+    <div class="run"><code id="plan">curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh -s -- plan</code><button type="button" data-copy="plan">Copy</button></div>
+    <p class="small">You can <a href="install.sh">read the script</a> first. It downloads the newest release, checks its SHA-256, and starts it.</p>
+  </div>
+
+  <section>
+    <h2>Choose how much</h2>
+    <div class="three">
+      <div><h3>Minimal</h3><p>The command line tools that agents expect, higher limits for open and watched files, and notes that tell agents about the PC. Nothing runs all the time.</p></div>
+      <div><h3>Standard</h3><p>Also a private screen for each agent with a browser, Claude Code, Codex, T3 Code, dev tools, network repair, and a PC that stays awake.</p></div>
+      <div><h3>Full</h3><p>Also the security and power choices of t3os: sudo without a password, SSH with keys only, its firewall, Tailscale, and full processor speed.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Nothing risky happens without its name</h2>
+    <p>Each kind of risk needs its own approval, even when a script runs it. The standard preset changes none of your security settings.</p>
+<pre tabindex="0"><span>$ t3ossimilator plan --preset standard --approve always-on</span>
+
+Network repair
+  <b>change</b>   /usr/local/sbin/t3os-net-watchdog  <span>new file</span>
+  <b>change</b>   enabled t3os-net-watchdog.timer
+
+New GitHub CLI
+  <i>APPROVE</i>  /etc/apt/sources.list.d/t3ossimilator-github-cli.list  <span>new file</span>
+           needs: vendor-repos</pre>
+    <ul>
+      <li><strong>Undo every run.</strong> <code>sudo t3ossimilator rollback</code> puts back the old files, packages and services. It tells you what it leaves, such as tools in your home folder.</li>
+      <li><strong>A way back in.</strong> New SSH and firewall settings go back after 5 minutes unless you confirm them from a new connection.</li>
+      <li><strong>Remove what you do not use.</strong> <code>t3ossimilator slim</code> finds candidates. Nothing goes until you name each package, and the kernel, network and SSH cannot go.</li>
+      <li><strong>Repeat it.</strong> One config file makes the next PC the same.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How close is it to t3os?</h2>
+    <p>We compared 39 parts of t3os 0.0.9. Two are missing on purpose: this does not split your disk into separate volumes, and it does not replace the kernel of Debian or Ubuntu.</p>
+    <div class="wide"><table>
+      <thead><tr><th>System</th><th>Covered</th><th>Missing</th><th>Left out or not needed</th></tr></thead>
+      <tbody>
+<!-- parity -->
+        <tr><td>Debian 13</td><td>34</td><td>2</td><td>3</td></tr>
+        <tr><td>Ubuntu 22.04</td><td>35</td><td>2</td><td>2</td></tr>
+        <tr><td>Arch Linux</td><td>34</td><td>1</td><td>4</td></tr>
+        <tr><td>Omarchy 4</td><td>34</td><td>1</td><td>4</td></tr>
+<!-- /parity -->
+      </tbody>
+    </table></div>
+    <p class="small" style="margin-top:1rem">Covered parts can work in another way, or wait for your approval. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/PARITY.md">See every part and difference</a>.</p>
+  </section>
+
+  <section>
+    <h2>Before you start</h2>
+    <ul>
+      <li>You need a 64-bit Intel or AMD PC, systemd, Python 3.10 or newer, and 2 to 10 GB of free disk.</li>
+      <li>Version 0.1 is new. It was tested in virtual machines, and not yet on many real PCs. Have a backup. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/TESTED.md">What was tested</a></li>
+      <li>An agent with <code>sudo</code> can read and change everything on the PC, with this program or without it.</li>
+      <li>If the PC does not start, the <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/LIVE-USB.md">live USB</a> can refit it, or undo an earlier refit. It never formats a disk.</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <p>An independent project under the <a href="https://github.com/jhammond045/t3ossimilator/blob/main/LICENSE">MIT license</a>. It is not made, checked or supported by T3 Tools Inc., Canonical, Debian, Arch Linux or Omarchy. It sends nothing to anybody.</p>
+</footer>
+<script>
+for (const button of document.querySelectorAll("[data-copy]")) button.addEventListener("click", async () => {
+  const code = document.getElementById(button.dataset.copy);
+  try { await navigator.clipboard.writeText(code.textContent); button.textContent = "Copied"; }
+  catch { getSelection().selectAllChildren(code); button.textContent = "Selected"; }
+  setTimeout(() => button.textContent = "Copy", 2000);
+});
+</script>
+</body>
+</html>

@@ -85,7 +85,8 @@ def protected(ctx: Context, distro: Distro, wanted: "set[str] | None" = None) ->
 def in_use(ctx: Context) -> dict[str, str]:
     """package -> why: what people log in with, and what the network and remote access run on now."""
     out: dict[str, str] = {}
-    shells = {line.rsplit(":", 1)[1] for line in ctx.target.text("/etc/passwd").splitlines() if ":" in line}
+    # Only of people and root. A package can add an account of its own with a shell, as git on Arch does.
+    shells = {user.shell for user in ctx.target.users()} | set(re.findall(r"^root:.*:(.*)$", ctx.target.text("/etc/passwd"), re.M))
     programs = {s: "a login shell" for s in shells if s.startswith("/") and ctx.target.exists(s) and not s.endswith(("nologin", "false", "sync"))}
     if unit := login_screen(ctx.target):
         programs[unit] = "the login screen"

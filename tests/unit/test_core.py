@@ -254,6 +254,16 @@ class Slimming(PC):
                 self.run_slim(name, approved=list(self.packages.have))
             self.assertIn(name, self.packages.have)
 
+    def test_the_shell_of_a_package_account_is_no_login(self):
+        self.put("/usr/bin/git-shell", "")
+        self.put("/bin/bash", "")
+        self.packages.owner = lambda path: {"/usr/bin/git-shell": "git", "/bin/bash": "bash"}.get(path, "")
+        passwd = self.root / "etc/passwd"
+        passwd.write_text(passwd.read_text() + "git:x:971:971:git daemon user:/:/usr/bin/git-shell\n")
+        used = slim.in_use(actions.Context(self.target, self.packages))
+        self.assertIn("bash", used)
+        self.assertNotIn("git", used)
+
     def test_what_a_protected_package_needs_stays(self):
         self.packages.needs["openssh-server"] = ["editor"]
         with self.assertRaisesRegex(Problem, "protected"):
