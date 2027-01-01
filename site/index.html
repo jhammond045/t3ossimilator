@@ -69,7 +69,7 @@ footer { border-top: 1px solid var(--line); padding-top: 1.5rem; padding-bottom:
 
   <section>
     <h2>What changes on the PC</h2>
-    <p>Running Claude Code or Codex over SSH works fine until an agent needs to inspect a web app, click through a login, or keep grinding overnight. Once t3ossimilator sets a box up, each agent session gets its own virtual screen with a browser it can see and click in, and you can watch or take over whenever you like. Your own desktop stays untouched.</p>
+    <p>Running Claude Code or Codex over SSH works fine until an agent needs to inspect a web app, click through a login, or keep grinding overnight. Once t3ossimilator sets a box up, each agent session gets its own virtual screen with a browser it can see and click in, and you can watch or take over through a VNC viewer. Your own desktop stays untouched.</p>
     <p>The usual dev runtimes and build tools land alongside Claude Code, Codex, and T3 Code, and agents find notes describing what is actually installed on the machine. File watch limits go up so dev servers stop complaining, <code>/tmp</code> moves to disk so big builds do not fill RAM, and a watchdog restarts networking if the connection drops. If you approve keeping the machine awake, long jobs keep running after you walk away.</p>
   </section>
 
@@ -79,7 +79,7 @@ footer { border-top: 1px solid var(--line); padding-top: 1.5rem; padding-bottom:
       <dt><code>minimal</code></dt>
       <dd>Use this if you want to keep the machine mostly yours. You get the baseline CLI tools, higher file limits, clock sync, and system-wide agent notes, while skipping the virtual screens, browser, and agent installers.</dd>
       <dt><code>standard</code></dt>
-      <dd>This is the default. It sets up everything described above, while leaving sudo, SSH, your firewall, and AppArmor alone so it cannot lock you out or hand agents root.</dd>
+      <dd>This is the default. It sets up everything described above, and leaves sudo, SSH, your firewall, and AppArmor the way you have them.</dd>
       <dt><code>full</code></dt>
       <dd>Pick this for a dedicated unattended box. It adds Tailscale, performance and battery settings, crash recovery, and the optional security modules like passwordless sudo, key-only SSH, and a firewall.</dd>
       <dt><code>none</code></dt>
@@ -100,7 +100,7 @@ New GitHub CLI
   <section>
     <h2>Keeping your way back in</h2>
     <ul>
-      <li>When SSH or firewall rules change, keep your current session open and run <code>sudo t3ossimilator confirm</code> from a new connection. Otherwise a five-minute timer rolls those changes back. That timer disappears if the PC restarts, leaving unconfirmed settings behind, so either confirm first or let it finish before rebooting.</li>
+      <li>When SSH or firewall rules change, keep your current session open and run <code>sudo t3ossimilator confirm</code> from a new connection. If you don't, a five-minute timer tries to roll those changes back, whether or not you are locked out. That timer disappears if the PC restarts, leaving unconfirmed settings behind, so either confirm first or let it finish before rebooting.</li>
       <li><code>sudo t3ossimilator rollback</code> undoes recorded files, packages, and services while leaving tools and logins in your home folder alone. If the PC will not boot, <code>recover.sh</code> restores recorded files from any Linux live USB (<a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/RECOVERY.md">recovery guide</a>).</li>
       <li><code>sudo t3ossimilator slim</code> only lists unused packages and their dependents. Every package in a removal needs explicit approval.</li>
       <li>To repeat a setup on another PC, copy <code>/etc/t3ossimilator/config.toml</code>, review the account and approvals, and make a fresh plan there.</li>

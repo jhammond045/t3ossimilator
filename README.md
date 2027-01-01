@@ -70,7 +70,7 @@ The t3os USB installer and console branding are left out on purpose, and nothing
 
 ## Confirming access, rollback, and slimming
 
-If SSH or firewall settings change, leave your current terminal open, open a **new SSH connection**, and run `sudo t3ossimilator confirm` from the new one. If you get locked out, a five-minute timer rolls those SSH and firewall changes back on its own. That timer disappears if the machine restarts, leaving unconfirmed settings in place, so either confirm from a new connection or wait for the rollback to finish before you reboot.
+If SSH or firewall settings change, leave your current terminal open, open a **new SSH connection**, and run `sudo t3ossimilator confirm` from the new one. If you don't, a five-minute timer tries to roll those changes back on its own, whether or not you are locked out. That timer disappears if the machine restarts, leaving unconfirmed settings in place, so either confirm from a new connection or wait for the rollback to finish before you reboot.
 
 ```sh
 sudo t3ossimilator verify
@@ -82,7 +82,7 @@ Add `--all` to walk backward through every run. Rollback undoes recorded files, 
 
 To see what could be trimmed from an existing install, run `sudo t3ossimilator slim`. It only lists candidate packages, signs of use, and any dependents. Nothing is removed on its own.
 
-You pick removals in guided mode or in [the config file](docs/CONFIG.md), and every package on the removal list needs explicit approval. Core system, boot, SSH, sudo, and container packages stay protected alongside detected remote-access tools, though you should still scan the list for anything detection missed.
+You pick removals in guided mode or in [the config file](docs/CONFIG.md), and every package on the removal list needs explicit approval. Core system, boot, network, login, SSH, sudo, and container packages stay protected alongside detected remote-access tools, though you should still scan the list for anything detection missed.
 
 ## Repeat the setup on another PC
 
