@@ -1,6 +1,12 @@
 """One disposable virtual machine: an overlay on a cloud image, reached over SSH. Runs in the bench container."""
+import fcntl
 import os
+import pty
+import re
+import select
+import struct
 import subprocess
+import termios
 import time
 from pathlib import Path
 
@@ -65,6 +71,10 @@ class VM:
         except subprocess.TimeoutExpired as late:
             return subprocess.CompletedProcess(command, 124, (late.stdout or b"").decode(errors="replace"), "timeout")
 
+    def terminal(self, command: str, user: str = "dev") -> "Terminal":
+        return Terminal(["ssh", "-tt", "-i", str(self.key), "-p", str(self.port), "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+                         "-o", "LogLevel=ERROR", "-o", "ServerAliveInterval=15", f"{user}@127.0.0.1", command])
+
     def copy(self, source: Path, place: str) -> None:
         with open(source, "rb") as f:
             subprocess.run(["ssh", "-i", str(self.key), "-p", str(self.port), "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR",
@@ -90,6 +100,50 @@ class VM:
             except subprocess.TimeoutExpired:
                 self.process.kill()
                 self.process.wait()
+
+
+class Terminal:
+    """A person at a terminal: reads a question, and types the answer."""
+
+    def __init__(self, command: list) -> None:
+        self.fd, slave = pty.openpty()
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 110, 0, 0))
+        self.process = subprocess.Popen(command, stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
+        os.close(slave)
+        self.all = self.new = ""
+
+    def read(self, seconds: float) -> bool:
+        """Whether something came. False also at the end."""
+        if not select.select([self.fd], [], [], seconds)[0]:
+            return False
+        try:
+            text = os.read(self.fd, 65536).decode(errors="replace")
+        except OSError:  # the other side is gone
+            return False
+        text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\r", "", text)
+        self.all += text
+        self.new += text
+        return bool(text)
+
+    def talk(self, answers: "list[tuple]", timeout: int = 1500) -> int:
+        """Answers each question until the program ends. An answer is a text, or a function of what was printed since the last one."""
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.read(0.4):
+                continue  # a question is the last thing before silence
+            if self.process.poll() is not None:
+                while self.read(0.2):
+                    pass
+                os.close(self.fd)
+                return self.process.returncode
+            for question, answer in answers:
+                if re.search(question + r"[^\n]*: $", self.new):
+                    seen, self.new = self.new, ""
+                    os.write(self.fd, (answer(seen) if callable(answer) else answer).encode())
+                    break
+        self.process.kill()
+        self.all += f"\n--- no end after {timeout} s"
+        return 124
 
 
 def images() -> Path:

@@ -24,7 +24,7 @@ one() {
     told=1; sleep 15
   done
   docker run --rm --device /dev/kvm --tmpfs /tmp -e MEMORY="${MEMORY:-2048}" \
-    -v "$root/tests/vm:/vm:ro" -v "$root/dist:/dist:ro" -v "$images:/images:ro" \
+    -v "$root/tests/vm:/vm:ro" -v "$root/dist:/dist:ro" -v "$root/site:/site:ro" -v "$images:/images:ro" \
     -v "$root/build/vm-results:/results" --mount type=volume,dst=/work t3ossimilator-bench \
     python3 -u /vm/lifecycle.py "${1%%:*}" "${1#*:}"
 }

@@ -10,6 +10,7 @@ NAMES = {"debian": "Debian 13", "ubuntu": "Ubuntu 22.04", "arch": "Arch Linux", 
 WHAT = {
     "standard": "The standard preset from start to end: the plan changes nothing; apply; `verify`; a second apply changes nothing; restart; a browser on an agent's screen, driven through the MCP server as Claude Code does it; T3 Code answers on this PC only; local changes stay; rollback gives back every file in `/etc`, `/usr/local` and the home folder, and every package.",
     "full": "The security choices: nothing without its approval; sudo, sshd, firewall and sleep settings do what they say; an unconfirmed change goes back by itself; a new connection confirms; restart; without a key, password logins stay; rollback.",
+    "guided": "The one-line installer and the guided mode, typed at a terminal over SSH with the password of sudo: Enter at every question changes nothing; Ctrl-C changes nothing; chosen modules, one refused risk, one package removal; the message about `confirm`, and `confirm` from a second connection; a second time keeps the choices; restart; rollback. The installer took the program from a local folder.",
     "wifi": "Wi-Fi power saving is off after the change and on again after the rollback, with simulated cards: with NetworkManager connected on Ubuntu, and without it on the others.",
     "slim": "Slimming: candidates with all that depends on them; no removal without each name; SSH, systemd, Python, sudo and libc are refused even with an approval; exactly the approved packages go; rollback brings them and their settings back.",
 }
@@ -36,7 +37,7 @@ def main() -> None:
         out += ["", "**These failed:**", "", *failed]
     out += ["", "## What each test does", ""]
     out += [f"- **{s}**: {text}" for s, text in WHAT.items() if any(r["scenario"] == s for r in results)]
-    missing = [f"{NAMES[d]} {s}" for d in ("debian", "ubuntu", "arch", "omarchy") for s in ("standard", "full", "slim") if not any((r["distro"], r["scenario"]) == (d, s) for r in results)]
+    missing = [f"{NAMES[d]} {s}" for d in ("debian", "ubuntu", "arch", "omarchy") for s in ("standard", "full", "guided", "slim") if not any((r["distro"], r["scenario"]) == (d, s) for r in results)]
     out += ["", "## What was not tested", ""]
     if missing:
         out.append(f"- These combinations: {', '.join(missing)}")

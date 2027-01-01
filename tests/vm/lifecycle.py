@@ -7,6 +7,8 @@ Scenarios do not depend on each other, so they can run at the same time:
   standard   plan changes nothing; apply; verify; repeat; restart; drift; rollback gives the old system back
   full       every module and risk; the guard undoes unconfirmed changes, and a new connection confirms
   slim       previews; refusals; approved removal; rollback
+  guided     the one-line installer and the questions, typed at a terminal; confirm; rollback
+  wifi       Wi-Fi power saving, with simulated cards
 """
 import hashlib
 import json
@@ -267,6 +269,62 @@ class Test:
         self.check("SSH still works", self.vm.ssh("true", user="dev").returncode == 0)
         self.run("rollback installs them again", "t3ossimilator rollback --all --yes", must=True)
         self.compare(files, packages)
+
+    def guided(self) -> None:
+        """As a person does it: `curl ... | sh` over SSH, the password of sudo, questions, and `confirm` from a second connection."""
+        extra = {"apt": "DEBIAN_FRONTEND=noninteractive apt-get install -y cups >/dev/null 2>&1", "pacman": "pacman -S --noconfirm --needed cups >/dev/null 2>&1"}
+        self.run("add packages to remove", extra[self.family], must=True)
+        self.vm.ssh("mkdir -p /srv/release")
+        for source, place in (("/dist/t3ossimilator", "t3ossimilator"), ("/dist/SHA256SUMS", "SHA256SUMS"), ("/site/install.sh", "install.sh")):
+            self.vm.copy(Path(source), f"/srv/release/{place}")
+        files, packages = self.snapshot()
+        line = "curl -fsSL file:///srv/release/install.sh | T3OSSIMILATOR_FROM=file:///srv/release sh"
+        password = ("[Pp]assword", "dev-password\n")
+
+        def session(name: str, command: str, answers: list, code: int) -> str:
+            began, terminal = time.time(), self.vm.terminal(command)
+            got = terminal.talk([password, *answers])
+            (self.out / f"{len(self.results):02}-{re.sub(r'[^a-z0-9]+', '-', name.lower())}.log").write_text(terminal.all)
+            self.check(f"{name} ({time.time() - began:.0f} s)", got == code, f"exit {got}, wanted {code}\n{terminal.all[-2500:]}")
+            return " ".join(terminal.all.split())
+
+        text = session("Enter at every question", line, [("", "\n")], 0)
+        self.check("it ends without a change", "Nothing was changed." in text and self.snapshot() == (files, packages), text[-1500:])
+        text = session("Ctrl-C at a question", line, [("Number", "\x03")], 130)
+        self.check("it stops without a change", "Stopped." in text and self.snapshot() == (files, packages), text[-1500:])
+        self.check("the download is gone", not self.vm.ssh("find /tmp -maxdepth 1 -name 'tmp.*' -user dev").stdout.strip())
+
+        # Minimal without its packages, and some modules that need an approval. One of them gets a no.
+        modules = iter(["base-tools", "awake", "crash-restart", "sudo-nopasswd", "ssh-keys-only", "firewall"])
+        names = [m["id"] for m in json.loads(self.vm.ssh(f"{T} modules --json").stdout)["modules"]]
+        refused = []
+
+        def accept(seen: str) -> str:
+            if "restarts, for:" in seen:
+                refused.append("restarts")
+                return "n\n"
+            return "y\n"
+        questions = [("Number", "1\n"), ("A number turns it on or off", lambda _: f"{names.index(n) + 1}\n" if (n := next(modules, "")) else "\n"),
+                     ("Accept this", accept), ("Look for packages and services", "y\n"), ("Remove these", lambda seen: "y\n" if "cups" in seen else "n\n"),
+                     ("Turn this service off", "n\n"), ("Show each changed file", "y\n"), ("Make these changes", "y\n")]
+        text = session("choose, approve and apply", line, questions, 3)
+        self.check("the refused risk was asked about", refused == ["restarts"], text[:3000])
+        self.check("it says how to keep the SSH settings", "sudo t3ossimilator confirm` there" in text and "come back after 5 minutes" in text, text[-1500:])
+        self.check("the guard runs", self.vm.ssh("systemctl is-active t3ossimilator-guard.timer").stdout.strip() == "active")
+        self.check("sshd refuses passwords", "no" in self.vm.ssh("sshd -T | grep -i ^passwordauth").stdout)
+        rules = self.vm.ssh("nft list table inet t3os").returncode == 0
+        self.check("the firewall is on, or ufw was there", rules != (self.distro == "omarchy"))
+        self.check("the refused module was left out", self.vm.ssh("grep -rl kernel.panic /etc/sysctl.d/90-t3os* /etc/sysctl.d/91-t3os* 2>/dev/null").stdout == "")
+        self.check("the approved package went", "cups" not in self.snapshot()[1])
+        self.run("confirm from a new connection", "sudo t3ossimilator confirm", user="dev")
+        self.check("the guard is off", self.vm.ssh("systemctl is-active t3ossimilator-guard.timer").stdout.strip() != "active")
+        text = session("the questions again keep the choices", "sudo t3ossimilator", [("", "\n")], 0)
+        self.check("there is nothing to change", "Nothing to change." in text, text[-1500:])
+        self.vm.reboot()
+        self.run("verify after the restart", "t3ossimilator verify")
+        session("rollback asks and undoes", "sudo t3ossimilator rollback", [("Undo them", "y\n")], 0)
+        self.compare(files, packages)
+        self.check("sshd allows passwords again", "yes" in self.vm.ssh("sshd -T | grep -i ^passwordauth").stdout)
 
     def main(self) -> int:
         try:

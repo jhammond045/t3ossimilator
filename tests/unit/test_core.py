@@ -4,8 +4,12 @@ import os
 import subprocess
 import unittest
 
+from contextlib import redirect_stdout
+from io import StringIO
+from unittest import mock
+
 from support import PC, FakeTarget, Result
-from t3ossimilator import actions, slim
+from t3ossimilator import actions, cli, slim
 from t3ossimilator.config import Config, parse, render
 from t3ossimilator.distros import detect
 from t3ossimilator.journal import History
@@ -228,6 +232,43 @@ class Runs(PC):
         self.put("/etc/passwd", self.get("/etc/passwd") + "two:x:1001:1001::/home/two:/bin/bash\n")
         with self.assertRaisesRegex(Problem, "several users"):
             self.engine(user="")
+
+
+class Guided(PC):
+    """The questions, with the answers that a person types."""
+
+    def guided(self, *answers: str) -> "tuple[int, str]":
+        self.put("/run/keep", "")
+        self.target.answers |= {"systemd-run": Result(0, "", ""), "nft": Result(0, "", ""), "systemctl daemon-reload": Result(0, "", "")}
+        text, typed = StringIO(), iter(answers)
+
+        def answer(question: str) -> str:
+            text.write(question + "\n")
+            return next(typed)
+        with redirect_stdout(text), mock.patch("builtins.input", answer), mock.patch("sys.stdin.isatty", lambda: True), mock.patch.dict(os.environ, {"SUDO_USER": "dev"}):
+            code = cli.cmd_guided(self.target, cli.parser().parse_args([]))
+        self.assertEqual(list(typed), [], text.getvalue())
+        return code, text.getvalue()
+
+    def test_a_firewall_change_says_how_to_confirm(self):
+        number = str(list(MODULES).index("firewall") + 1)
+        code, text = self.guided("1", number, "", "y", "n", "n", "y")
+        self.assertEqual(code, 0, text)
+        self.assertIn("Without it, the old settings come back after 5 minutes.", text)
+        self.assertTrue([c for c in self.target.ran if c.startswith("systemd-run") and "--on-active=300" in c])
+        self.assertIn("security-firewall", self.get("/etc/t3ossimilator/config.toml"))
+
+    def test_no_changes_nothing(self):
+        before = self.files()
+        code, text = self.guided("1", "", "n", "n", "n")
+        self.assertIn("Nothing was changed.", text)
+        self.assertEqual({k: v for k, v in self.files().items() if not k.startswith("run/")}, before)
+
+    def test_a_second_guarded_run_waits_for_the_first(self):
+        self.target.answers["systemctl is-active t3ossimilator-guard.timer"] = Result(0, "active\n", "")
+        engine = self.engine(enable=["firewall"], approve=["security-firewall"])
+        with self.assertRaisesRegex(Problem, "still wait"):
+            engine.apply(engine.plan(), lambda text: None)
 
 
 class Slimming(PC):

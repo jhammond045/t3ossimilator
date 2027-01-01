@@ -1,5 +1,5 @@
 #!/bin/sh
-# Downloads t3ossimilator, checks it, and starts it. It changes nothing on this PC before you say yes.
+# Downloads t3ossimilator, checks it, and starts it. Before your yes, it only refreshes the package lists of Debian and Ubuntu.
 #
 #   curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh                 questions, a preview, then your yes
 #   curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh -s -- plan      only shows what would change. No root
@@ -9,7 +9,7 @@
 # T3OSSIMILATOR_SHA256=...       stop if the program does not have this hash. It can come from a place that you trust more
 # T3OSSIMILATOR_FROM=URL         another place for the two files `t3ossimilator` and `SHA256SUMS`
 #
-# The download is deleted at the end. After your yes, the program puts a copy of itself in /usr/local/bin, so that you can undo everything.
+# The download is deleted at the end. After your yes, the program puts a copy of itself in /usr/local/bin, so that you can undo the run later.
 set -eu
 
 fail() { printf 'install.sh: %s\n' "$*" >&2; exit 1; }

@@ -145,6 +145,9 @@ class Engine:
             return None, []
         if os.geteuid() != 0:
             raise Problem("changes need root: sudo t3ossimilator apply")
+        if guard_seconds and any(s.module in GUARDED for s in plan.todo) and self.target.run("systemctl", "is-active", f"{GUARD_UNIT}.timer").out.strip() == "active":
+            # One timer undoes one run. A second one would leave the changes of the first without a way back.
+            raise Problem("SSH or firewall changes of an earlier run still wait. Run `sudo t3ossimilator confirm` from a new connection, or wait until they are undone")
         run = self.history.start(self.json(plan), self.ctx.packages.installed())
         if snapshot and self.facts["snapper"]:
             result = self.target.run("snapper", "-c", "root", "create", "--print-number", "-c", "number", "-d", f"before t3ossimilator {run.id}", timeout=120)

@@ -4,7 +4,7 @@
   t3ossimilator plan                 what would change. Changes nothing
   sudo t3ossimilator apply           make this PC what the config says. Run it again any time
   sudo t3ossimilator verify          check that everything is there and works
-  sudo t3ossimilator rollback        undo the last run
+  sudo t3ossimilator rollback        undo the recorded changes of the last run
 """
 import argparse
 import json
@@ -64,12 +64,12 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--no-snapshot", action="store_true", help="no snapper snapshot before the changes")
     c.add_argument("--no-save-config", action="store_true", help=f"do not write {PATH}")
     output(command("verify", "Checks that everything is there and works", True), "json")
-    output(command("status", "Shows the earlier runs and the config"), "json")
-    c = command("rollback", "Undoes a run. Keeps what was changed after it")
+    output(command("status", "Shows the earlier runs and the config. Needs root after the first run"), "json")
+    c = command("rollback", "Undoes the recorded changes of a run. Keeps what was changed after it")
     c.add_argument("run", nargs="?", help="default: the last one")
-    c.add_argument("--all", action="store_true", help="every run: removes everything of t3ossimilator")
+    c.add_argument("--all", action="store_true", help="every run, the newest first. Tools and logins in the home folder stay")
     c.add_argument("--only", default="", metavar="MODULE,MODULE", help="undo only these modules")
-    c.add_argument("--force", action="store_true", help="also files that were changed after the run")
+    c.add_argument("--force", action="store_true", help="also files that were changed after the run. Only in the first rollback of a run")
     c.add_argument("--yes", "-y", action="store_true")
     command("confirm", "Keeps the new SSH and firewall settings. Run it from a new connection")
     output(command("slim", "Lists packages and services that this PC may not need. Removes nothing", True), "json")
@@ -155,7 +155,8 @@ def show(engine: Engine, plan: Plan, diff: bool = False) -> None:
 def run_apply(engine: Engine, plan: Plan, args) -> int:
     def say(text: str) -> None:
         print(f"  {text}", flush=True, file=sys.stderr if getattr(args, "json", False) else sys.stdout)
-    run, failed = engine.apply(plan, say, getattr(args, "guard", 300), not getattr(args, "no_snapshot", False))
+    guard = getattr(args, "guard", 300)  # the guided mode has no such argument
+    run, failed = engine.apply(plan, say, guard, not getattr(args, "no_snapshot", False))
     if run:
         ui.title("Done." if not failed else f"{len(failed)} steps failed. The rest is done.")
         for text in failed:
@@ -165,7 +166,7 @@ def run_apply(engine: Engine, plan: Plan, args) -> int:
             print("  Restart the PC when it suits you. Some changes count only after that.")
         if any(event["event"] == "guard" for event in _events(run)):
             print(ui.paint(f"\n  SSH or the firewall changed. Open a NEW connection to this PC and run `sudo t3ossimilator confirm` there.\n"
-                           f"  Without it, the old settings come back after {args.guard // 60} minutes.", "yellow"))
+                           f"  Without it, the old settings come back after {f'{guard // 60} minutes' if guard >= 120 else f'{guard} seconds'}.", "yellow"))
     if failed:
         return ERROR
     return APPROVAL if plan.waiting else DONE
