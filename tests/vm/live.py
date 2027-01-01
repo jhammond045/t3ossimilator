@@ -327,6 +327,9 @@ class LiveTest:
                 self.process.kill()
         bad = [r for r in self.results if not r["ok"]]
         (self.out / "results.json").write_text(json.dumps({"distro": "live", "scenario": self.name, "program": self.program, "checks": self.results}, indent=1))
+        owner = os.stat(RESULTS)  # the container is root, and the person who runs the tests is not
+        for path in (self.out, *self.out.iterdir()):
+            os.chown(path, owner.st_uid, owner.st_gid)
         print(f"== live {self.name}: {len(self.results) - len(bad)} of {len(self.results)} checks passed", flush=True)
         return 1 if bad else 0
 

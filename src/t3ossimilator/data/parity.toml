@@ -22,7 +22,7 @@ title = "Command line tools for agents"
 modules = ["base-tools"]
 upstream = ["etc/apt/apt.conf.d/55t3os-lock", "usr/local/lib/t3os/packages.sh"]
 status = { debian = "same", ubuntu = "same", arch = "adapted", omarchy = "adapted" }
-difference = "Arch has other package names, no `ccusage`-like extras, and no apt lock to wait for: pacman refuses a second run at once."
+difference = "The packages have other names on Arch. There is no apt lock to wait for: a second pacman stops at once."
 tests = ["standard"]
 
 [[feature]]
@@ -327,7 +327,7 @@ tests = ["full"]
 
 [[feature]]
 id = "mdns"
-title = "<name>.local on your network"
+title = "`NAME.local` on your network"
 modules = ["mdns"]
 upstream = []
 status = { all = "optin" }

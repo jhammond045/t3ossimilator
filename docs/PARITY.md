@@ -46,7 +46,7 @@ Compared with [t3os 0.0.9](https://github.com/pingdotgg/t3os/releases/tag/v0.0.9
 | [sudo without a password](#sudo) | opt-in | opt-in | opt-in | opt-in | `sudo-nopasswd` |
 | [Browser sandboxes work](#userns) | built in | opt-in | built in | built in | `userns` |
 | [IPv4 first](#ipv4) | opt-in | opt-in | opt-in | opt-in | `prefer-ipv4` |
-| [<name>.local on your network](#mdns) | opt-in | opt-in | opt-in | opt-in | `mdns` |
+| [`NAME.local` on your network](#mdns) | opt-in | opt-in | opt-in | opt-in | `mdns` |
 | [Tailscale](#tailscale) | opt-in | opt-in | opt-in | opt-in | `tailscale` |
 | [USB stick](#installer) | adapted | adapted | adapted | adapted | `live` |
 | [Look of the console and the login](#branding) | – | – | – | – | – |
@@ -70,7 +70,7 @@ Compared with [t3os 0.0.9](https://github.com/pingdotgg/t3os/releases/tag/v0.0.9
 <a id="tools"></a>
 ### Command line tools for agents
 
-Arch has other package names, no `ccusage`-like extras, and no apt lock to wait for: pacman refuses a second run at once.
+The packages have other names on Arch. There is no apt lock to wait for: a second pacman stops at once.
 
 - Tests: `standard` (tests/vm)
 - Files of t3os: `etc/apt/apt.conf.d/55t3os-lock`, `usr/local/lib/t3os/packages.sh`
@@ -335,7 +335,7 @@ In the full preset. t3os always does it.
 - Files of t3os: `etc/gai.conf`
 
 <a id="mdns"></a>
-### <name>.local on your network
+### `NAME.local` on your network
 
 Needs `network-exposure`.
 
