@@ -1,0 +1,135 @@
+# What many PCs carry and a PC for agents seldom needs. Nothing here is removed by itself: the
+# owner picks candidates, sees every package that goes with them, and approves each name.
+#
+# keep_if: a sign of use that is shown next to the candidate. Known: desktop, bluetooth, printers,
+#          modem, snaps (this one stops the removal), containers, laptop.
+
+[[candidate]]
+id = "snapd"
+title = "Snap"
+why = "t3os removes it. It starts a service, mounts an image for each program, and updates by itself"
+apt = ["snapd"]
+keep_if = ["snaps"]
+
+[[candidate]]
+id = "crash-dumps"
+title = "Kernel crash dumps"
+why = "t3os removes it. It holds up to 512 MB of memory for dumps that few people read"
+apt = ["kdump-tools", "linux-crashdump"]
+
+[[candidate]]
+id = "crash-reports"
+title = "Crash reports to Ubuntu"
+why = "Sends reports about programs to Canonical, and asks questions that nobody sees"
+apt = ["apport", "apport-gtk", "whoopsie", "popularity-contest"]
+
+[[candidate]]
+id = "office"
+title = "Office programs"
+why = "Large, and agents use command line tools for documents"
+apt = ["libreoffice-*"]
+pacman = ["libreoffice-fresh", "libreoffice-still"]
+keep_if = ["desktop"]
+
+[[candidate]]
+id = "mail"
+title = "Mail programs"
+why = "t3os says: never sign in to your mail on a PC for agents"
+apt = ["thunderbird*", "evolution", "geary"]
+pacman = ["thunderbird", "evolution", "geary"]
+keep_if = ["desktop"]
+
+[[candidate]]
+id = "games"
+title = "Games"
+why = "GNOME's small games"
+apt = ["aisleriot", "gnome-mahjongg", "gnome-mines", "gnome-sudoku", "gnome-chess", "gnome-2048", "five-or-more", "four-in-a-row", "gnome-klotski",
+  "gnome-nibbles", "gnome-robots", "gnome-taquin", "gnome-tetravex", "hitori", "iagno", "lightsoff", "quadrapassel", "swell-foop", "tali"]
+pacman = ["gnome-chess", "gnome-mines", "gnome-sudoku", "quadrapassel"]
+keep_if = ["desktop"]
+
+[[candidate]]
+id = "media"
+title = "Music, video and photo programs"
+why = "For people in front of the screen"
+apt = ["rhythmbox*", "totem*", "cheese", "shotwell*", "simple-scan", "transmission-*", "remmina*"]
+pacman = ["obs-studio", "kdenlive", "pinta", "spotify", "cliamp"]
+keep_if = ["desktop"]
+
+[[candidate]]
+id = "chat-and-notes"
+title = "Chat and note programs"
+why = "Signed-in accounts that an agent could use by mistake"
+pacman = ["signal-desktop", "obsidian", "typora", "xournalpp"]
+keep_if = ["desktop"]
+
+[[candidate]]
+id = "printing"
+title = "Printing"
+why = "A service that listens on the PC"
+apt = ["cups", "cups-daemon", "cups-browsed", "system-config-printer*", "printer-driver-*", "hplip*"]
+pacman = ["cups", "cups-filters", "cups-pk-helper", "system-config-printer"]
+keep_if = ["printers", "desktop"]
+
+[[candidate]]
+id = "modem"
+title = "Mobile broadband"
+why = "Probes serial devices, also those of microcontrollers"
+apt = ["modemmanager"]
+pacman = ["modemmanager"]
+keep_if = ["modem"]
+
+[[candidate]]
+id = "input-methods"
+title = "Input methods for Chinese, Japanese and Korean"
+why = "Only for people who type these languages here"
+apt = ["ibus-*", "fcitx5-*", "mozc-*"]
+pacman = ["fcitx5-chewing", "fcitx5-chinese-addons", "fcitx5-hangul", "fcitx5-mozc", "fcitx5-table-extra"]
+keep_if = ["desktop"]
+
+[[candidate]]
+id = "dotnet"
+title = ".NET runtime"
+why = "Comes with one image editor"
+pacman = ["dotnet-runtime"]
+
+[[candidate]]
+id = "orphans"
+title = "Packages that nothing needs"
+why = "They came with a package that is gone. The list comes from the package manager"
+orphans = true
+
+[[service]]
+id = "cups"
+units = ["cups.service", "cups.socket", "cups.path", "cups-browsed.service"]
+why = "Printing"
+keep_if = ["printers"]
+
+[[service]]
+id = "bluetooth"
+units = ["bluetooth.service"]
+why = "Bluetooth"
+keep_if = ["bluetooth", "desktop"]
+
+[[service]]
+id = "modem"
+units = ["ModemManager.service"]
+why = "Mobile broadband"
+keep_if = ["modem"]
+
+[[service]]
+id = "multipath"
+units = ["multipathd.service", "multipathd.socket"]
+why = "Storage networks of data centers"
+keep_if = ["multipath"]
+
+[[service]]
+id = "iscsi"
+units = ["iscsid.socket", "iscsid.service", "open-iscsi.service"]
+why = "Disks over the network"
+keep_if = ["iscsi"]
+
+[[service]]
+id = "crash-reports"
+units = ["apport.service", "apport-autoreport.path", "whoopsie.path", "whoopsie.service"]
+why = "Crash reports to Ubuntu"

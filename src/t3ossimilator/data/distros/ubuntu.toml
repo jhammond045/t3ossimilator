@@ -1,0 +1,7 @@
+inherits = "debian"
+name = "Ubuntu"
+tested = ["22.04"]
+protected = ["ubuntu-advantage-tools", "ubuntu-pro-client", "ubuntu-keyring", "ubuntu-drivers-common", "nvidia-*", "linux-generic*", "linux-firmware*"]
+
+[settings]
+restricts_userns = true

@@ -1,0 +1,32 @@
+name = "Arch Linux"
+family = "pacman"
+tested = ["rolling"]
+
+protected = [
+  "linux", "linux-lts", "linux-zen", "linux-hardened", "linux-firmware*", "linux-api-headers", "base", "systemd*", "glibc", "pacman*", "archlinux-*",
+  "filesystem", "mkinitcpio*", "dracut*", "booster", "limine*", "grub*", "refind*", "efibootmgr", "sbctl", "shim*", "*-ucode", "openssh", "sudo*",
+  "opendoas", "pam*", "shadow", "util-linux*", "iproute2", "networkmanager*", "iwd", "wpa_supplicant", "wireless-regdb", "dhcpcd", "netctl", "tailscale",
+  "wireguard-tools", "openvpn", "cryptsetup", "lvm2", "mdadm", "btrfs-progs", "snapper", "snap-pac*", "xfsprogs", "e2fsprogs",
+  "dosfstools", "ca-certificates*", "python", "dbus*", "nftables", "iptables*", "ufw*", "docker*", "containerd", "podman", "libvirt", "qemu-*",
+  "nvidia*", "mesa", "vulkan-*", "cloud-init",
+]
+notes = ["Arch Linux is a rolling release. Update the whole system first: t3ossimilator never does a partial upgrade."]
+
+[settings]
+ssh_service = "sshd"
+
+[packages]
+base = ["git", "github-cli", "git-lfs", "curl", "wget", "jq", "ripgrep", "fd", "tmux", "btop", "base-devel", "python", "python-pip", "unzip",
+  "bc", "file", "bind", "time", "xorg-server-xvfb", "xorg-xauth", "hyperfine", "imagemagick", "sqlite", "go", "iw", "python-pillow", "ffmpeg",
+  "ghostty-terminfo", "kitty-terminfo"]
+tools = ["git-delta", "lazygit", "tig", "just", "tokei", "yt-dlp", "cloc", "fnm", "uv"]
+dev-needs = ["git", "github-cli", "curl", "jq", "btop", "tmux", "unzip", "xz", "ffmpeg"]  # the script of dev-tools needs these, also without base-tools
+mdns = ["avahi", "nss-mdns"]
+screens = ["tigervnc", "openbox", "tint2", "feh", "xterm", "xdotool", "xorg-xprop", "xorg-xwininfo", "xorg-xdpyinfo", "xorg-xrandr", "xorg-xrdb",
+  "xorg-xsetroot", "xorg-xmodmap", "at-spi2-core", "python-atspi", "noto-fonts", "ttf-liberation", "ttf-dejavu", "mesa-utils", "vulkan-tools", "imagemagick",
+  "xdg-utils", "xkeyboard-config", "xorg-xkbcomp"]
+electron = ["libsecret", "pkgconf"]
+rust = ["rust"]
+chrome = ["chromium"]
+tailscale = ["tailscale"]
+firewall = ["nftables"]

@@ -1,0 +1,35 @@
+#!/bin/sh
+# Runs every 2 minutes from t3os-net-watchdog.timer, and repairs a lost network. The idea is from
+# t3os (stick/root/usr/local/sbin/net-watchdog, MIT). That one knows only netplan. This one
+# restarts whatever manages the network of this PC. It never reboots, and while the network works
+# it changes nothing except a hung Tailscale.
+count_file=/run/t3os-net-watchdog.count
+active() { systemctl -q is-active "$1"; }
+restart_tailscale() { ! systemctl -q is-enabled tailscaled 2>/dev/null || systemctl restart tailscaled; }
+repair_network() {
+  if command -v netplan >/dev/null && ls /etc/netplan/*.yaml >/dev/null 2>&1; then netplan apply
+  elif active NetworkManager; then nmcli networking off; sleep 2; nmcli networking on
+  elif active systemd-networkd; then systemctl restart systemd-networkd
+  elif active networking; then systemctl restart networking # ifupdown on Debian
+  elif active dhcpcd; then systemctl restart dhcpcd
+  fi
+  ! active iwd || systemctl restart iwd
+}
+gw=$(ip route show default | awk '{print $3; exit}')
+if { [ -n "$gw" ] && ping -c1 -W3 "$gw" >/dev/null 2>&1; } ||
+   ping -c1 -W3 1.1.1.1 >/dev/null 2>&1 ||
+   curl -s --max-time 8 -o /dev/null https://www.cloudflare.com; then
+  echo 0 >"$count_file"
+  command -v tailscale >/dev/null || exit 0
+  # A PC that is not signed in, waits for an admin, or was stopped on purpose needs no restart.
+  timeout 10 tailscale status --json 2>/dev/null |
+    grep -Eq '"BackendState": "(Running|NeedsLogin|NeedsMachineAuth|Stopped)"' || restart_tailscale
+  exit 0
+fi
+n=$(($(cat "$count_file" 2>/dev/null || echo 0) + 1))
+echo "$n" >"$count_file"
+logger -t t3os-net-watchdog "network check failed ($n)"
+case $((n % 8)) in
+  2 | 6) repair_network ;;
+  4) repair_network; restart_tailscale ;;
+esac

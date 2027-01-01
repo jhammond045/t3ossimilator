@@ -1,0 +1,12 @@
+# Only with `build.sh --firmware`. From Debian 13 (non-free-firmware): not free software, each with its own license.
+firmware-linux-nonfree
+firmware-misc-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+firmware-mediatek
+firmware-bnx2
+firmware-bnx2x
+firmware-intel-graphics
+wireless-regdb

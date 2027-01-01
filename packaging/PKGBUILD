@@ -1,0 +1,25 @@
+# Put this beside the release file `t3ossimilator`, and run: makepkg -si
+pkgname=t3ossimilator
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Brings the benefits of t3os to an installed Linux, in place, with previews and undo'
+arch=('any')
+license=('MIT' 'OFL-1.1')
+depends=('python>=3.10' 'systemd' 'curl' 'ca-certificates')
+optdepends=('nftables: the firewall module' 'snapper: a snapshot before each run')
+source=('t3ossimilator')
+noextract=('t3ossimilator')
+sha256sums=('@SHA256@')
+
+package() {
+  install -Dm755 t3ossimilator "$pkgdir/usr/bin/t3ossimilator"
+  # The licenses are in the program, which is a zip file.
+  python - "$srcdir/t3ossimilator" "$pkgdir/usr/share/licenses/$pkgname" <<'PY'
+import pathlib, sys, zipfile
+out = pathlib.Path(sys.argv[2])
+out.mkdir(parents=True, mode=0o755)
+with zipfile.ZipFile(sys.argv[1]) as z:
+    for name in ("LICENSE", "THIRD_PARTY.md"):
+        (out / name).write_bytes(z.read(name))
+PY
+}

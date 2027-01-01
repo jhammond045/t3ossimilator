@@ -1,0 +1,372 @@
+# Which parts of t3os there are, for each distribution. tools/parity.py makes docs/PARITY.md from this
+# and checks it: each file of the t3os overlay belongs to exactly one feature, each module has one,
+# and each feature that works names the tests that show it.
+#
+# status: same     the files of t3os, or the same behavior
+#         adapted  the same benefit in another way, see `difference`
+#         optin    there, and off until the owner enables it or accepts its risk
+#         native   the distribution has it by itself
+#         none     does not apply there
+#         gap      t3os has it and t3ossimilator does not
+# tests: scenarios of tests/vm/lifecycle.py and tests/vm/live.py, or files of tests/unit
+
+[distros]
+debian = "Debian 13"
+ubuntu = "Ubuntu 22.04"
+arch = "Arch Linux"
+omarchy = "Omarchy 4"
+
+[[feature]]
+id = "tools"
+title = "Command line tools for agents"
+modules = ["base-tools"]
+upstream = ["etc/apt/apt.conf.d/55t3os-lock", "usr/local/lib/t3os/packages.sh"]
+status = { debian = "same", ubuntu = "same", arch = "adapted", omarchy = "adapted" }
+difference = "Arch has other package names, no `ccusage`-like extras, and no apt lock to wait for: pacman refuses a second run at once."
+tests = ["standard"]
+
+[[feature]]
+id = "terminals"
+title = "Ghostty and kitty terminals over SSH"
+modules = ["base-tools"]
+upstream = ["etc/tmpfiles.d/t3os-terminals.conf"]
+status = { debian = "adapted", ubuntu = "adapted", arch = "native", omarchy = "native" }
+difference = "kitty works. Debian 13 and Ubuntu 22.04 have no Ghostty entry: run `infocmp -x xterm-ghostty | ssh HOST -- tic -x -` once from your computer."
+tests = []
+
+[[feature]]
+id = "limits"
+title = "More watched files, open files and memory maps"
+modules = ["limits"]
+upstream = ["etc/sysctl.d/90-t3os.conf", "etc/security/limits.d/90-t3os.conf", "etc/systemd/user.conf.d/90-t3os.conf", "etc/systemd/system.conf.d/90-t3os.conf"]
+status = { all = "adapted" }
+difference = "Only raises a limit. A value that the PC already has higher stays. The crash settings of these files are in \"Restart after a crash\", and the user namespaces in their own feature."
+tests = ["standard"]
+
+[[feature]]
+id = "notes"
+title = "Agents know the PC (AGENTS.md, Claude Code and Codex settings)"
+modules = ["agent-notes"]
+upstream = ["etc/t3os/AGENTS.md", "etc/claude-code/managed-settings.json", "etc/codex/hooks.json", "usr/local/lib/t3os/agent-shell.sh"]
+status = { all = "adapted" }
+difference = "The notes are written for the PC: they name only what is there. Settings are merged into an existing file, not replaced. Agents keep their own permission questions unless you turned them off."
+tests = ["standard"]
+
+[[feature]]
+id = "doctor"
+title = "`t3os-doctor`"
+modules = ["agent-notes"]
+upstream = []
+status = { all = "same" }
+difference = "It also names things that only t3os has, such as its disk layout. `t3ossimilator verify` is the check for this PC."
+tests = ["standard"]
+
+[[feature]]
+id = "screens"
+title = "A private screen for each agent, with tools to see and use it"
+modules = ["screens"]
+upstream = ["etc/systemd/user/t3os-display.service", "etc/systemd/user/t3os-wm.service", "etc/systemd/user/t3os-panel.service", "etc/systemd/user/t3os-spaced.service",
+  "etc/systemd/user/t3os-space-.slice.d/90-limit.conf", "etc/tmpfiles.d/t3os-spaces.conf", "etc/xdg/t3os/*", "usr/local/bin/t3os-space", "usr/local/lib/t3os/desktop_mcp.py",
+  "usr/local/lib/t3os/panel", "usr/local/lib/t3os/wait_button.py", "usr/local/sbin/t3os-desktop-setup", "usr/local/share/themes/t3os/*", "usr/local/share/fonts/t3os/*",
+  "usr/local/share/dbus-1/services/org.freedesktop.portal.Desktop.service", "etc/tmux.conf"]
+status = { debian = "same", ubuntu = "adapted", arch = "same", omarchy = "same" }
+difference = "Ubuntu 22.04 has TigerVNC 1.12, so its screens draw without the GPU. Your own desktop is not touched."
+tests = ["standard"]
+
+[[feature]]
+id = "screens-tailnet"
+title = "Watch the screens from other devices over Tailscale"
+modules = ["screens"]
+upstream = []
+status = { all = "optin" }
+difference = "t3os shares them by itself. Here: `share_on_tailnet = true`. Without it, use an SSH tunnel."
+tests = []
+
+[[feature]]
+id = "dark"
+title = "Dark apps"
+modules = ["screens"]
+upstream = ["etc/gtk-3.0/settings.ini", "etc/gtk-4.0/settings.ini", "usr/share/glib-2.0/schemas/90_t3os.gschema.override"]
+status = { all = "adapted" }
+difference = "Only on a PC without a desktop. A desktop keeps its own look."
+tests = ["standard"]
+
+[[feature]]
+id = "browser"
+title = "Google Chrome on the agent screens"
+modules = ["browser"]
+upstream = ["usr/local/bin/google-chrome", "usr/local/share/applications/com.google.Chrome.desktop", "usr/local/share/applications/t3os-chrome.desktop"]
+status = { debian = "same", ubuntu = "same", arch = "adapted", omarchy = "same" }
+difference = "Arch Linux gets Chromium: Chrome is only in the AUR, and this program does not build AUR packages."
+tests = ["standard"]
+
+[[feature]]
+id = "agents"
+title = "Claude Code and Codex"
+modules = ["agents"]
+upstream = []
+status = { all = "same" }
+difference = "From the installers of Anthropic and OpenAI, as in t3os. A Claude Code or Codex that is already there stays."
+tests = ["standard"]
+
+[[feature]]
+id = "agent-updates"
+title = "Agents update themselves each hour"
+modules = ["agent-updates"]
+upstream = ["etc/systemd/user/t3os-update-agents.service", "etc/systemd/user/t3os-update-agents.timer", "usr/local/bin/t3os-update-agents"]
+status = { all = "adapted" }
+difference = "An own, shorter updater. It updates only the copies in the home folder, and not the ones of the package manager."
+tests = ["standard"]
+
+[[feature]]
+id = "t3code"
+title = "T3 Code server"
+modules = ["t3code"]
+upstream = []
+status = { all = "adapted" }
+difference = "Listens only on the PC itself until you run `t3 up`, or set `lan = true`. t3os opens it to the local network."
+tests = ["standard"]
+
+[[feature]]
+id = "dev-tools"
+title = "Node, Bun, pnpm, uv, Playwright and more, in the home folder"
+modules = ["dev-tools"]
+upstream = []
+status = { debian = "same", ubuntu = "same", arch = "adapted", omarchy = "adapted" }
+difference = "The script of t3os. On Arch, the tools that pacman has come from there."
+tests = ["standard"]
+
+[[feature]]
+id = "electron"
+title = "Build tools for Electron apps"
+modules = ["electron-build"]
+upstream = []
+status = { all = "same" }
+difference = ""
+tests = ["standard"]
+
+[[feature]]
+id = "gh"
+title = "Newest GitHub CLI"
+modules = ["github-cli"]
+upstream = []
+status = { debian = "same", ubuntu = "same", arch = "native", omarchy = "native" }
+difference = "The signing keys ship with this program and are not downloaded."
+tests = ["standard"]
+
+[[feature]]
+id = "app-updates"
+title = "Security updates also for the added programs"
+modules = ["app-updates"]
+upstream = ["etc/apt/apt.conf.d/53t3os-apps", "etc/needrestart/conf.d/90-t3os.conf"]
+status = { debian = "same", ubuntu = "same", arch = "none", omarchy = "none" }
+difference = "Uses the daily updater if the PC has it, and does not turn it on. Arch updates everything at once, when you do it."
+tests = ["standard"]
+
+[[feature]]
+id = "no-snapd"
+title = "No snapd"
+modules = ["slim"]
+upstream = ["etc/apt/preferences.d/no-snapd"]
+status = { debian = "none", ubuntu = "optin", arch = "none", omarchy = "none" }
+difference = "An installed Ubuntu can have snaps in use, such as Firefox. `slim` shows them and asks about each."
+tests = ["slim"]
+
+[[feature]]
+id = "awake"
+title = "Never sleeps"
+modules = ["awake"]
+upstream = ["etc/systemd/logind.conf.d/90-t3os.conf", "etc/systemd/sleep.conf.d/90-t3os.conf", "etc/systemd/system/t3os-vm-power-key.service"]
+status = { all = "optin" }
+difference = "Needs `always-on`. A desktop can still turn off the screen."
+tests = ["standard", "full"]
+
+[[feature]]
+id = "performance"
+title = "Processor at full speed"
+modules = ["performance"]
+upstream = ["etc/systemd/system/cpu-performance.service"]
+status = { all = "optin" }
+difference = "Gives the old setting back when it stops. A power profile of a desktop can win."
+tests = ["full"]
+
+[[feature]]
+id = "battery"
+title = "Battery stops at 80%"
+modules = ["battery"]
+upstream = ["etc/tmpfiles.d/90-t3os-battery.conf"]
+status = { all = "optin" }
+difference = "Only on laptops whose driver can do it."
+tests = []
+
+[[feature]]
+id = "crash"
+title = "Restart after a crash"
+modules = ["crash-restart"]
+upstream = ["etc/systemd/system/hw-watchdog-load.service"]
+status = { all = "optin" }
+difference = "Needs `restarts`: a PC that somebody uses can lose open work."
+tests = ["full"]
+
+[[feature]]
+id = "net"
+title = "Repairs the network after an outage"
+modules = ["net-watchdog"]
+upstream = ["etc/systemd/system/net-watchdog.service", "etc/systemd/system/net-watchdog.timer", "usr/local/sbin/net-watchdog"]
+status = { all = "adapted" }
+difference = "An own one, that restarts the network service that the PC has: NetworkManager, systemd-networkd or iwd. It never restarts the PC."
+tests = ["standard"]
+
+[[feature]]
+id = "hardware"
+title = "Hardware checks, and fixes for known devices"
+modules = ["hardware-checks"]
+upstream = ["etc/systemd/system/t3os-kernel-check.service", "usr/local/sbin/t3os-kernel-check", "etc/modprobe.d/90-t3os-mt7925.conf", "etc/udev/rules.d/90-t3os-apple-ssd.rules"]
+status = { all = "same" }
+difference = "Each fix is installed only when the PC has that device."
+tests = ["standard"]
+
+[[feature]]
+id = "wifi-power"
+title = "Wi-Fi without power saving"
+modules = []
+upstream = ["etc/networkd-dispatcher/routable.d/50-t3os-wifi-powersave"]
+status = { all = "gap" }
+difference = "It needs networkd-dispatcher. By hand, with NetworkManager: `nmcli connection modify NAME 802-11-wireless.powersave 2`."
+tests = []
+
+[[feature]]
+id = "clock"
+title = "Right clock"
+modules = ["time-sync"]
+upstream = ["etc/chrony/sources.d/t3os-cloudflare.sources", "etc/systemd/system/chrony-wait.service.d/90-t3os.conf", "usr/local/lib/t3os/clock.py"]
+status = { all = "adapted" }
+difference = "Keeps the time service of the PC and turns one on if there is none. The extra source is added only to chrony."
+tests = ["standard"]
+
+[[feature]]
+id = "tmp"
+title = "/tmp on the disk"
+modules = ["tmp-on-disk"]
+upstream = []
+status = { debian = "same", ubuntu = "native", arch = "same", omarchy = "same" }
+difference = ""
+tests = ["standard"]
+
+[[feature]]
+id = "swap"
+title = "Swap"
+modules = ["swap"]
+upstream = ["usr/local/lib/t3os/storage.sh"]
+status = { debian = "optin", ubuntu = "optin", arch = "optin", omarchy = "native" }
+difference = "A swap file, not a volume. Not on Btrfs, where it blocks snapshots. Omarchy has compressed swap in memory."
+tests = ["full"]
+
+[[feature]]
+id = "disk"
+title = "Separate XFS volumes for /home and T3 Code's data"
+modules = []
+upstream = []
+status = { all = "gap" }
+difference = "An installed disk keeps its layout. So a full /home can stop T3 Code, and worktrees are not free copies on ext4."
+tests = []
+
+[[feature]]
+id = "kernel"
+title = "Newer kernel with an automatic fallback"
+modules = []
+upstream = ["etc/apt/apt.conf.d/52t3os-kernel", "etc/apt/preferences.d/t3os-kernel", "etc/apt/sources.list.d/t3os-kernel.sources"]
+status = { debian = "gap", ubuntu = "gap", arch = "native", omarchy = "native" }
+difference = "A kernel from another release can leave a PC that does not start. The PC keeps its kernel. Ubuntu has `linux-generic-hwe-22.04`, Debian has backports."
+tests = []
+
+[[feature]]
+id = "ssh"
+title = "SSH with keys only"
+modules = ["ssh-keys-only"]
+upstream = ["etc/ssh/sshd_config.d/00-t3os.conf"]
+status = { all = "optin" }
+difference = "Needs `security-ssh` and a key that is already there. Old settings come back unless you confirm from a new connection."
+tests = ["full"]
+
+[[feature]]
+id = "firewall"
+title = "Firewall"
+modules = ["firewall"]
+upstream = ["etc/systemd/system/t3os-firewall.service", "etc/t3os/firewall.nft"]
+status = { debian = "optin", ubuntu = "optin", arch = "optin", omarchy = "native" }
+difference = "Needs `security-firewall`. Stays out when ufw, firewalld or other rules protect the PC, as on Omarchy. Keeps all your SSH ports open, and asks for a confirmation."
+tests = ["full"]
+
+[[feature]]
+id = "sudo"
+title = "sudo without a password"
+modules = ["sudo-nopasswd"]
+upstream = []
+status = { all = "optin" }
+difference = "Needs `security-sudo`."
+tests = ["full"]
+
+[[feature]]
+id = "userns"
+title = "Browser sandboxes work"
+modules = ["userns"]
+upstream = []
+status = { debian = "native", ubuntu = "optin", arch = "native", omarchy = "native" }
+difference = "Only Ubuntu 23.10 and later limit them. Needs `security-userns`."
+tests = ["full"]
+
+[[feature]]
+id = "ipv4"
+title = "IPv4 first"
+modules = ["prefer-ipv4"]
+upstream = ["etc/gai.conf"]
+status = { all = "optin" }
+difference = "In the full preset. t3os always does it."
+tests = ["full"]
+
+[[feature]]
+id = "mdns"
+title = "<name>.local on your network"
+modules = ["mdns"]
+upstream = []
+status = { all = "optin" }
+difference = "Needs `network-exposure`."
+tests = ["full"]
+
+[[feature]]
+id = "tailscale"
+title = "Tailscale"
+modules = ["tailscale"]
+upstream = ["etc/systemd/system/t3os-tailscale.service", "usr/local/sbin/t3os-tailscale-join"]
+status = { all = "optin" }
+difference = "Installs it. You sign in yourself: this program never holds a key. Tailscale SSH stays off."
+tests = ["full"]
+
+[[feature]]
+id = "installer"
+title = "USB stick"
+modules = ["live"]
+upstream = ["etc/systemd/system/t3os-firstboot.service", "usr/local/sbin/t3os-firstboot", "etc/cloud/cloud.cfg.d/99-t3os.cfg", "etc/systemd/system/t3os-wifi.service", "usr/local/sbin/t3os-wifi",
+  "usr/local/lib/t3os/release"]
+status = { all = "adapted" }
+difference = "The stick of t3os erases the disk. This one refits the system that is there, and the network settings of that system stay."
+tests = ["live"]
+
+[[feature]]
+id = "branding"
+title = "Look of the console and the login"
+modules = []
+upstream = ["etc/systemd/system/setvtrgb.service.d/90-t3os.conf", "etc/t3os/vtrgb", "etc/update-motd.d/01-t3os", "usr/local/lib/t3os/console", "usr/local/share/t3os/desktop.png"]
+status = { all = "none" }
+difference = "Left out on purpose. The PC is not t3os and must not look as if it were."
+tests = []
+
+[[feature]]
+id = "t3os-command"
+title = "`t3os` command: release news, updates, feedback, and the install ping"
+modules = []
+upstream = ["usr/local/bin/t3os"]
+status = { all = "none" }
+difference = "Left out on purpose. `t3os update` is for t3os installs, and its feedback goes to people who did not make this. This program sends nothing to anybody."
+tests = []

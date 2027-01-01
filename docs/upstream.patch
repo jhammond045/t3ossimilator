@@ -1,0 +1,181 @@
+--- a/stick/root/etc/systemd/system/hw-watchdog-load.service
++++ b/stick/root/etc/systemd/system/hw-watchdog-load.service
+@@ -5,19 +5,15 @@
+ # time, and this service does not load the driver again for 30 days.
+ [Unit]
+ Description=Load the hardware watchdog driver (AMD sp5100_tco or Intel iTCO_wdt)
+-# Not during first boot: a restart in the middle of a package install can break the system.
+-# Builds from before 0.0.1 have the second file.
+-ConditionPathExists=|/var/lib/t3os/done
+-ConditionPathExists=|/var/lib/t3box/done
+ ConditionPathExists=!/dev/watchdog0
+ 
+ [Service]
+-ExecCondition=/bin/sh -c '[ -z "$(find /var/lib/t3os -maxdepth 1 -name watchdog-try -mtime -30)" ]'
+-ExecStartPre=/bin/sh -c 'touch /var/lib/t3os/watchdog-try && sync'
++ExecCondition=/bin/sh -c '[ -z "$(find /var/lib/t3ossimilator -maxdepth 1 -name watchdog-try -mtime -30)" ]'
++ExecStartPre=/bin/sh -c 'touch /var/lib/t3ossimilator/watchdog-try && sync'
+ # iTCO_wdt also loads on a PC without a watchdog. Then there is nothing to wait for.
+ ExecStart=/bin/sh -c 'modprobe sp5100_tco || modprobe iTCO_wdt; sleep 10; [ ! -e /dev/watchdog0 ] || sleep 290'
+ # Also runs at a normal shutdown.
+-ExecStop=/bin/rm -f /var/lib/t3os/watchdog-try
++ExecStop=/bin/rm -f /var/lib/t3ossimilator/watchdog-try
+ 
+ [Install]
+ WantedBy=multi-user.target
+--- a/stick/root/etc/systemd/system/t3os-firewall.service
++++ b/stick/root/etc/systemd/system/t3os-firewall.service
+@@ -10,7 +10,7 @@
+ RemainAfterExit=yes
+ ExecStart=/usr/sbin/nft -f /etc/t3os/firewall.nft
+ ExecReload=/usr/sbin/nft -f /etc/t3os/firewall.nft
+-ExecStop=/usr/sbin/nft destroy table inet t3os
++ExecStop=/usr/sbin/nft delete table inet t3os
+ 
+ [Install]
+ WantedBy=sysinit.target
+--- a/stick/root/etc/systemd/user/t3os-display.service
++++ b/stick/root/etc/systemd/user/t3os-display.service
+@@ -14,6 +14,7 @@
+ # render node (one mini PC started in software rendering without this).
+ ExecStart=/bin/sh -c 'for i in $(seq 60); do ls /dev/dri/renderD* >/dev/null 2>&1 && break; sleep 0.5; done; \
+   gpu=$(ls /dev/dri/renderD* 2>/dev/null | head -n 1); \
++  /usr/bin/Xvnc -help 2>&1 | grep -qi rendernode || gpu=; \
+   exec /usr/bin/Xvnc :99 -geometry 1440x900 -depth 24 -localhost -rfbport 5999 \
+   -SecurityTypes VncAuth -PasswordFile %h/.config/t3os/vncpasswd -AlwaysShared -desktop %H \
+   $${gpu:+-rendernode $$gpu}'
+--- a/stick/root/etc/t3os/firewall.nft
++++ b/stick/root/etc/t3os/firewall.nft
+@@ -7,8 +7,9 @@
+ #   sudo systemctl reload t3os-firewall
+ # To see how much it refused: sudo nft list table inet t3os
+ #
+-# ufw stays off. It does not cover the ports that Docker publishes.
+-destroy table inet t3os
++# t3ossimilator installs this only when no other firewall is active.
++table inet t3os {}
++delete table inet t3os
+ table inet t3os {
+   set public_tcp { type inet_service; flags interval; elements = { 22 } }     # SSH, keys only
+   set public_udp { type inet_service; flags interval; elements = { 41641 } }  # Tailscale
+--- a/stick/root/usr/local/bin/google-chrome
++++ b/stick/root/usr/local/bin/google-chrome
+@@ -19,4 +19,8 @@
+       set -- "--user-data-dir=$space/chrome" --no-first-run --no-default-browser-check --password-store=basic "$@"
+     fi ;;
+ esac
+-exec /usr/bin/google-chrome-stable "$@"
++for browser in google-chrome-stable chromium chromium-browser; do
++  [ ! -x "/usr/bin/$browser" ] || exec "/usr/bin/$browser" "$@"
++done
++echo "google-chrome: no Chrome or Chromium is installed" >&2
++exit 127
+--- a/stick/root/usr/local/bin/t3os-space
++++ b/stick/root/usr/local/bin/t3os-space
+@@ -53,6 +53,30 @@
+ HOME = os.path.expanduser("~")
+ MAX = 40
+ KEEP = 30 * 60  # seconds that a screen waits for its session to come back
++SETTINGS = "/etc/t3os/settings"
++
++
++def supports(*argv: str, word: str) -> bool:
++    """Whether this program's help names an option. Older releases lack some of them."""
++    try:
++        out = subprocess.run(argv, capture_output=True, text=True, errors="replace", timeout=10)
++    except (OSError, subprocess.TimeoutExpired):
++        return False
++    return word.lower() in (out.stdout + out.stderr).lower()
++
++
++def shared_on_tailnet() -> bool:
++    """t3ossimilator shares screens over Tailscale only when the owner asked for it."""
++    with contextlib.suppress(OSError), open(SETTINGS) as f:
++        return "T3OS_SHARE_SCREENS=1" in f.read().split()
++    return False
++
++
++NO_EXPAND = supports("systemd-run", "--help", word="--expand-environment")  # systemd 254
++SYSTEMD = re.search(r"\d+", subprocess.run(["systemctl", "--version"], capture_output=True, text=True).stdout)
++# ExitType=cgroup came with systemd 250. Before it, this keeps what the first process started.
++EXIT_TYPE = "ExitType=cgroup" if SYSTEMD and int(SYSTEMD[0]) >= 250 else "RemainAfterExit=yes"
++RENDER_NODE = supports("Xvnc", "-help", word="rendernode")  # TigerVNC 1.14
+ KEEP_MAX = 3  # screens that can wait at once. Each one can hold a browser
+ 
+ 
+@@ -88,10 +112,13 @@
+     `options` go to systemd-run."""
+     # By default systemd replaces ${VAR} in argv before the program sees it. It also stops
+     # an app when its first process ends, and `code .` and `app &` go on without that one.
+-    subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--expand-environment=no",
++    if not NO_EXPAND:
++        argv = tuple(arg.replace("$", "$$") for arg in argv)
++    subprocess.run(["systemd-run", "--user", "--quiet", "--collect",
++                    *(["--expand-environment=no"] if NO_EXPAND else []),
+                     f"--slice=t3os-space-{n}.slice", "-E", f"DISPLAY={display(n)}",
+                     *([f"--working-directory={cwd}"] if cwd else []),
+-                    *([f"--unit={unit}", "--property=ExitType=cgroup"] if unit else []),
++                    *([f"--unit={unit}", f"--property={EXIT_TYPE}"] if unit else []),
+                     *options, "--", *argv], check=True)
+ 
+ 
+@@ -373,7 +400,7 @@
+                  "-PasswordFile", f"{HOME}/.config/t3os/vncpasswd", "-AlwaysShared",
+                  "-AcceptSetDesktopSize=0",  # a viewer must not change the size under the agent
+                  "-desktop", f"{os.uname().nodename} space {n}",
+-                 *(["-rendernode", gpu[0]] if gpu else []), options=(f"--unit={x_unit}",))
++                 *(["-rendernode", gpu[0]] if gpu and RENDER_NODE else []), options=(f"--unit={x_unit}",))
+         for _ in range(100):
+             if os.path.exists(x_socket(n)):
+                 break
+@@ -582,7 +609,8 @@
+     if os.path.exists(SOCK):
+         os.remove(SOCK)
+     threading.Thread(target=keep_awake, args=(MAIN_PORT, True), daemon=True).start()
+-    threading.Thread(target=SPACES.keep_shared, daemon=True).start()
++    if shared_on_tailnet():
++        threading.Thread(target=SPACES.keep_shared, daemon=True).start()
+     with Server(SOCK, Session) as server:
+         os.chmod(SOCK, 0o600)
+         server.serve_forever()
+--- a/stick/root/usr/local/lib/t3os/panel
++++ b/stick/root/usr/local/lib/t3os/panel
+@@ -6,7 +6,7 @@
+ size=1440x900
+ conf=$HOME/.config/t3os
+ cache=$HOME/.cache/t3os
+-art=/usr/local/share/t3os
++command -v magick >/dev/null || magick() { convert "$@"; } # ImageMagick 6
+ mkdir -p "$cache"
+ xrdb -nocpp -merge /etc/xdg/t3os/Xresources
+ 
+@@ -23,16 +23,8 @@
+       touch -r "$image.$$.date" "$image.$$" && mv -f "$image.$$" "$image"
+     rm -f "$image.$$.date"
+   fi
+-elif [ "$1" = main ]; then
+-  # The version and the name of this PC, in the color that stick/desktop.sh got.
+-  image=$cache/main.png
+-  color=$(cat "$conf/color" 2>/dev/null)
+-  release=$(/usr/local/lib/t3os/release 2>/dev/null)
+-  magick "$art/desktop.png" -gravity north -font "$art/../fonts/t3os/IBMPlexSansCondensed-Medium.ttf" \
+-    -undercolor '#26242b' -pointsize 24 -fill white -annotate +0+492 "$release" \
+-    -fill "${color:-white}" -annotate +0+534 "$(uname -n)" "png:$image.$$" && mv -f "$image.$$" "$image"
+ else
+-  image=$art/desktop.png
++  image=
+ fi
+-feh --no-fehbg --bg-fill "$image"
++if [ -n "$image" ]; then feh --no-fehbg --bg-fill "$image"; else xsetroot -solid '#26242b'; fi
+ exec tint2 -c /etc/xdg/t3os/tint2rc
+--- a/stick/root/usr/local/sbin/t3os-kernel-check
++++ b/stick/root/usr/local/sbin/t3os-kernel-check
+@@ -33,7 +33,7 @@
+   {
+     echo "ERROR: kernel $kernel has a problem on this machine."
+     printf '  %s\n' "${errors[@]}"
+-    echo "  What to do: run t3os guide catches on this PC, also over SSH, or give an agent this link:"
++    echo "  What to do: give an agent this link:"
+     echo "  https://github.com/pingdotgg/t3os#known-catches"
+   } >"$out"
+   chmod 644 "$out"

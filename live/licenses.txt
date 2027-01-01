@@ -1,0 +1,15 @@
+t3ossimilator @VERSION@ live USB
+
+t3ossimilator itself has the MIT license (see /usr/local/bin/t3ossimilator, a zip file with LICENSE and THIRD_PARTY.md).
+
+Everything else comes unchanged from Debian 13, and each package has its own license, such as the GNU GPL.
+  packages.tsv       each package of the live system, its version, its source package, and the version of that
+  boot-loaders.tsv   the same for the boot loaders
+  /usr/share/doc/*/copyright in the live system: the license of each package
+
+Source code: the exact source of each package is at
+  https://snapshot.debian.org/archive/debian/@SNAPSHOT@/
+  https://snapshot.debian.org/archive/debian-security/@SNAPSHOT@/
+Whoever gives this image to others must make sure that they can get that source too (GPL version 2 section 3, version 3 section 6).
+
+This is not a product of Debian or of T3 Tools Inc. Debian is a trademark of Software in the Public Interest, Inc.

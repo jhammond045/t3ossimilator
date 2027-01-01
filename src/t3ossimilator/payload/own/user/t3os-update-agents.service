@@ -1,0 +1,8 @@
+[Unit]
+Description=Update Codex and Claude Code to their latest releases
+
+[Service]
+Type=oneshot
+ExecCondition=/bin/sh -c 'u=$$(sed -n s/^T3OS_USER=//p /etc/t3os/settings); [ "$$u" = %u ]'
+ExecStart=/usr/local/lib/t3os/update-agents
+TimeoutStartSec=15min

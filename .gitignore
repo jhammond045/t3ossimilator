@@ -6,3 +6,7 @@ node_modules/
 __pycache__/
 dist/
 .DS_Store
+__pycache__/
+*.pyc
+/dist/
+/build/

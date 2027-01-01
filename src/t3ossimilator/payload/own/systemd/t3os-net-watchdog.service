@@ -1,0 +1,6 @@
+[Unit]
+Description=Recover a lost network, then Tailscale
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/t3os-net-watchdog

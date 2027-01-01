@@ -1,0 +1,17 @@
+Package: t3ossimilator
+Version: {version}
+Section: admin
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.10), systemd, ca-certificates, curl
+Recommends: nftables
+Installed-Size: {size}
+Maintainer: t3ossimilator contributors <noreply@example.invalid>
+Description: brings the benefits of t3os to an installed Linux
+ t3ossimilator refits an existing Debian, Ubuntu, Arch or Omarchy system for
+ coding agents, in place: tools, limits, private screens for agents, Claude
+ Code, Codex and T3 Code. It shows each change first, asks before every risky
+ one, keeps a backup of what it changes, and can undo every run.
+ .
+ Installing this package changes nothing by itself. Start with
+ `t3ossimilator plan`. It is not a product of T3 Tools Inc.

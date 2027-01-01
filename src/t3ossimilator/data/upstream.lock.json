@@ -1,0 +1,303 @@
+{
+ "project": "https://github.com/pingdotgg/t3os",
+ "version": "0.0.9",
+ "tag": "v0.0.9",
+ "commit": "2b17de38f45af57be3c2e8f70dbcfa25ea952628",
+ "license": "MIT",
+ "asset": "https://github.com/pingdotgg/t3os/releases/download/v0.0.9/t3os.tar.gz",
+ "asset_sha256": "63e9c5e9b88e728c9fe035f71e848f36e03e580a5d42b3c0cc5e0dc1bbd74627",
+ "files": {
+  "LICENSE": {
+   "source": "LICENSE",
+   "sha256": "935d8f2af0c703f9c39517ee57cc4930b19d02d533be930b63f0e82f93614b43",
+   "mode": "644"
+  },
+  "etc/apt/apt.conf.d/53t3os-apps": {
+   "source": "stick/root/etc/apt/apt.conf.d/53t3os-apps",
+   "sha256": "1b8989f1dff9d8f3d783b8dc2dca5e2f8bc685241125324029d966701fbb80bf",
+   "mode": "644"
+  },
+  "etc/apt/apt.conf.d/55t3os-lock": {
+   "source": "stick/root/etc/apt/apt.conf.d/55t3os-lock",
+   "sha256": "0031c0a451da267611ff0781c58da719e76e1205dbe10098de69f84923f0f8e8",
+   "mode": "644"
+  },
+  "etc/apt/preferences.d/no-snapd": {
+   "source": "stick/root/etc/apt/preferences.d/no-snapd",
+   "sha256": "958f51969f896edefd238e78863355ab4e14b1e63233e6e29f1f9bdc59f4db34",
+   "mode": "644"
+  },
+  "etc/modprobe.d/90-t3os-mt7925.conf": {
+   "source": "stick/root/etc/modprobe.d/90-t3os-mt7925.conf",
+   "sha256": "b96f1bc3d719f1ced42ca202046dce078fe27ccf0cd4f37c0e7fab6341f17181",
+   "mode": "644"
+  },
+  "etc/security/limits.d/90-t3os.conf": {
+   "source": "stick/root/etc/security/limits.d/90-t3os.conf",
+   "sha256": "2113760cb7fb1a16bc83e00c61e661266eb8a045d460d074670692876f429fa5",
+   "mode": "644"
+  },
+  "etc/systemd/logind.conf.d/90-t3os.conf": {
+   "source": "stick/root/etc/systemd/logind.conf.d/90-t3os.conf",
+   "sha256": "5327cb10181ae37278e9eba9f823c0e0614b40c9267a4b34c09ef32b7c94acc7",
+   "mode": "644"
+  },
+  "etc/systemd/sleep.conf.d/90-t3os.conf": {
+   "source": "stick/root/etc/systemd/sleep.conf.d/90-t3os.conf",
+   "sha256": "201ae7e7fdeb50e61ae2fa86dfd6cbd6144cda46ea556d642d70efcceb47aeee",
+   "mode": "644"
+  },
+  "etc/systemd/system/hw-watchdog-load.service": {
+   "source": "stick/root/etc/systemd/system/hw-watchdog-load.service",
+   "sha256": "023bb6805c526639eb0ab2ba4d9012c3860c7ddb116a1056b111ccaddbab3947",
+   "mode": "644",
+   "patched": "no first boot here, so no done stamp; state lives with t3ossimilator",
+   "payload_sha256": "d473c3c71ebf5dbbe7690d480198fdc971793d9f0489629112c6085a2213b993"
+  },
+  "etc/systemd/system/t3os-firewall.service": {
+   "source": "stick/root/etc/systemd/system/t3os-firewall.service",
+   "sha256": "066c2a2ac5b35dc587e166599174e9a49069e3528c2efd71f45ae51566b1a349",
+   "mode": "644",
+   "patched": "`nft destroy` needs nftables 1.0.7; Ubuntu 22.04 has 1.0.2",
+   "payload_sha256": "fba765e25422a7aab3ff95bb23fa3942a3a5ae4ea44b00ba9864d8c599210b85"
+  },
+  "etc/systemd/system/t3os-kernel-check.service": {
+   "source": "stick/root/etc/systemd/system/t3os-kernel-check.service",
+   "sha256": "224d11e166bd4ab76dc89d7d8d420b8a56aa4e628109417643bdb491b2cc4f1c",
+   "mode": "644"
+  },
+  "etc/systemd/system/t3os-vm-power-key.service": {
+   "source": "stick/root/etc/systemd/system/t3os-vm-power-key.service",
+   "sha256": "668c0ee00a265d177440eae8b3aa0a173d32b3063ac6fc335d986664eb998b3e",
+   "mode": "644"
+  },
+  "etc/systemd/user/t3os-display.service": {
+   "source": "stick/root/etc/systemd/user/t3os-display.service",
+   "sha256": "d4b4f0ebb38dc3bb38e7117090119711b7c83bee91c484aeea912dcdbb2d2b0c",
+   "mode": "644",
+   "patched": "-rendernode needs TigerVNC 1.14; Ubuntu 22.04 and 24.04 and Debian 12 have older ones",
+   "payload_sha256": "40e4cc1358feda5d7109996e8f06d0573a06435eb56e15646a44796c3ed39cb6"
+  },
+  "etc/systemd/user/t3os-panel.service": {
+   "source": "stick/root/etc/systemd/user/t3os-panel.service",
+   "sha256": "0424da41576adb6232b145841cb17dd03f64c396732eded139e3e4f0220aba86",
+   "mode": "644"
+  },
+  "etc/systemd/user/t3os-space-.slice.d/90-limit.conf": {
+   "source": "stick/root/etc/systemd/user/t3os-space-.slice.d/90-limit.conf",
+   "sha256": "483006fa8f850925429d3f9466d85e4fac7c629750e4ab8147d3ffc45323e0a9",
+   "mode": "644"
+  },
+  "etc/systemd/user/t3os-spaced.service": {
+   "source": "stick/root/etc/systemd/user/t3os-spaced.service",
+   "sha256": "2958fc52a2b9f14073c71bca16f5eed59871d2d7601d373ac9747a482f1d1feb",
+   "mode": "644"
+  },
+  "etc/systemd/user/t3os-wm.service": {
+   "source": "stick/root/etc/systemd/user/t3os-wm.service",
+   "sha256": "6b1a218c90d5e8139599d0bfbbed05d75943dbf68071fd6099e8708f099456f1",
+   "mode": "644"
+  },
+  "etc/t3os/firewall.nft": {
+   "source": "stick/root/etc/t3os/firewall.nft",
+   "sha256": "c1dedc526a031b83facf3b02a436c8948bd52d17d136bfddbdbb5f742c815479",
+   "mode": "644",
+   "patched": "`nft destroy` needs nftables 1.0.7; declaring the table first makes `delete` safe",
+   "payload_sha256": "fa7e0e17bbf8a73a2357bfd61693c150db9833c674d995f122c6c30da79cb359"
+  },
+  "etc/tmpfiles.d/90-t3os-battery.conf": {
+   "source": "stick/root/etc/tmpfiles.d/90-t3os-battery.conf",
+   "sha256": "40581ca649616c4240704257e90575a76f190205cf43412b6b38a0d177aefebb",
+   "mode": "644"
+  },
+  "etc/tmpfiles.d/t3os-spaces.conf": {
+   "source": "stick/root/etc/tmpfiles.d/t3os-spaces.conf",
+   "sha256": "2528c8614f08339411fbb77cb787de4039e05c28f37f5aa9ed7d32233652f77b",
+   "mode": "644"
+  },
+  "etc/tmux.conf": {
+   "source": "stick/root/etc/tmux.conf",
+   "sha256": "c3b6482fa3758d534e5620942ea612b67828a8a1fc81dad55b0d788468dff073",
+   "mode": "644"
+  },
+  "etc/udev/rules.d/90-t3os-apple-ssd.rules": {
+   "source": "stick/root/etc/udev/rules.d/90-t3os-apple-ssd.rules",
+   "sha256": "66df42e26b011119ed9d5ba09d6eab49cc6a80aa31e4c5f12b1787c5d71565e1",
+   "mode": "644"
+  },
+  "etc/xdg/t3os/Xresources": {
+   "source": "stick/root/etc/xdg/t3os/Xresources",
+   "sha256": "7afdf683c0f6e35abbaa1e88c18d21f1b8575988efbe404d6bea3f2f1f780628",
+   "mode": "644"
+  },
+  "etc/xdg/t3os/openbox-menu.xml": {
+   "source": "stick/root/etc/xdg/t3os/openbox-menu.xml",
+   "sha256": "4bdeb465bcda6af10231e5ad7e6d270a28bb654616d045aa86f7f8d062135a62",
+   "mode": "644"
+  },
+  "etc/xdg/t3os/tint2rc": {
+   "source": "stick/root/etc/xdg/t3os/tint2rc",
+   "sha256": "fbf393812047af0814440d4d7e342fcea246949e87afbb72b8cb8d45424f8944",
+   "mode": "644"
+  },
+  "usr/local/bin/google-chrome": {
+   "source": "stick/root/usr/local/bin/google-chrome",
+   "sha256": "1f700b4139571c12f9c0f596aa397ca69dbf2d8e89820d14f873bea439316d52",
+   "mode": "755",
+   "patched": "Arch Linux has Chromium in its own repositories, and Chrome only in the AUR",
+   "payload_sha256": "893b3c8b9f1bb15ddc751a4630ca18bf745d96832c5b55b819636b4a6f7ac8ad"
+  },
+  "usr/local/bin/t3os-doctor": {
+   "source": "bin/t3os-doctor",
+   "sha256": "6123b3592fef27a078e9f06d40554e6d27a1e1463eebc9ab62e23758b750f07b",
+   "mode": "755"
+  },
+  "usr/local/bin/t3os-space": {
+   "source": "stick/root/usr/local/bin/t3os-space",
+   "sha256": "5932894d716249d74320715399f0b5ef8c8bdecc63c6480bc4328b695e098151",
+   "mode": "755",
+   "patched": "older systemd-run and TigerVNC; sharing screens on the tailnet is opt-in",
+   "payload_sha256": "763ea50b4cabecc8af28b4fe1d1d8794e213df4239f6483ad7276f09f1eb35f9"
+  },
+  "usr/local/lib/t3os/agent-shell.sh": {
+   "source": "stick/root/usr/local/lib/t3os/agent-shell.sh",
+   "sha256": "9a2619639638016b8b12fb83577c8d784cea486700938d6fa2a644d5891d3f11",
+   "mode": "644"
+  },
+  "usr/local/lib/t3os/desktop_mcp.py": {
+   "source": "stick/root/usr/local/lib/t3os/desktop_mcp.py",
+   "sha256": "7b3bb1142ffd0606a854e529959242ee85c989bb14d6839bdecd9009b0b6423a",
+   "mode": "644"
+  },
+  "usr/local/lib/t3os/panel": {
+   "source": "stick/root/usr/local/lib/t3os/panel",
+   "sha256": "2774acc5aa01392f7f10e70609c130b4c3dc6cf4a5aa3f40d742ae2836c0f708",
+   "mode": "755",
+   "patched": "ImageMagick 6 has no `magick`; no t3os artwork, so the background is a plain color",
+   "payload_sha256": "db2b98bf3795d6c89eedb4fd7f2cc3f195f6cd6e20c166096d13b5b26498aa88"
+  },
+  "usr/local/lib/t3os/wait_button.py": {
+   "source": "stick/root/usr/local/lib/t3os/wait_button.py",
+   "sha256": "6b062dec44de7fd4676103bb88007701a867a7e93a34b29f13a737bd8cc433d9",
+   "mode": "644"
+  },
+  "usr/local/sbin/t3os-kernel-check": {
+   "source": "stick/root/usr/local/sbin/t3os-kernel-check",
+   "sha256": "d4a973b825013ccb64d7ec55415b9e666dce64c1804c179df97c7dda5167e711",
+   "mode": "755",
+   "patched": "the t3os command is not installed here",
+   "payload_sha256": "73f04cb8b8abd89b1ecfeaba13ee2dbff6268b81d8024c780d7779a8afcdf2cc"
+  },
+  "usr/local/share/applications/com.google.Chrome.desktop": {
+   "source": "stick/root/usr/local/share/applications/com.google.Chrome.desktop",
+   "sha256": "5a6a4fa3e03d995a5f817f55435617e6b7f358ee54b071d3ebfc0acbbaed602c",
+   "mode": "644"
+  },
+  "usr/local/share/applications/t3os-chrome.desktop": {
+   "source": "stick/root/usr/local/share/applications/t3os-chrome.desktop",
+   "sha256": "c9022a443689fcaba8a0f86711538aa15f8dd7f183c97ba50069d3329f598bc8",
+   "mode": "644"
+  },
+  "usr/local/share/dbus-1/services/org.freedesktop.portal.Desktop.service": {
+   "source": "stick/root/usr/local/share/dbus-1/services/org.freedesktop.portal.Desktop.service",
+   "sha256": "0a2deaa700bb6c710b6adc4c3142740b90de5ba3e5350f597a4527bc6d68c8d6",
+   "mode": "644"
+  },
+  "usr/local/share/fonts/t3os/IBMPlexSansCondensed-Medium.ttf": {
+   "source": "stick/root/usr/local/share/fonts/t3os/IBMPlexSansCondensed-Medium.ttf",
+   "sha256": "426350c298277f7f9d1a93956572799ca3d16e2d43e7f60eec8382bcd795ec30",
+   "mode": "644"
+  },
+  "usr/local/share/fonts/t3os/OFL-IBMPlexSansCondensed.txt": {
+   "source": "stick/root/usr/local/share/fonts/t3os/OFL-IBMPlexSansCondensed.txt",
+   "sha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+   "mode": "644"
+  },
+  "usr/local/share/fonts/t3os/OFL-SpecialGothicExpandedOne.txt": {
+   "source": "stick/root/usr/local/share/fonts/t3os/OFL-SpecialGothicExpandedOne.txt",
+   "sha256": "0bac2fe19bcf60beddb3c9301da3c7889e6d5b996af22462853ff391b933f978",
+   "mode": "644"
+  },
+  "usr/local/share/fonts/t3os/SpecialGothicExpandedOne-Regular.ttf": {
+   "source": "stick/root/usr/local/share/fonts/t3os/SpecialGothicExpandedOne-Regular.ttf",
+   "sha256": "b6c347c00c607f9ca562e6054cadf87fb3ea20dbe2cc482bad3086fa4de48027",
+   "mode": "644"
+  },
+  "usr/local/share/t3os/install-linux-user.sh": {
+   "source": "stick/install-linux-user.sh",
+   "sha256": "0fbdaab29d1d497706d1a873f561489929ce9acc7d89a3aa9bad9d614050e385",
+   "mode": "755"
+  },
+  "usr/local/share/themes/t3os/openbox-3/close.xbm": {
+   "source": "stick/root/usr/local/share/themes/t3os/openbox-3/close.xbm",
+   "sha256": "d03dda3fb04ec2dc76d41d9e17400220595a7cb7650f95683f67fabe01c9d02b",
+   "mode": "644"
+  },
+  "usr/local/share/themes/t3os/openbox-3/iconify.xbm": {
+   "source": "stick/root/usr/local/share/themes/t3os/openbox-3/iconify.xbm",
+   "sha256": "c9657fa255edfef31ca2b9311e3fdcc6da0ab166acaa88d30af2b665d12478ea",
+   "mode": "644"
+  },
+  "usr/local/share/themes/t3os/openbox-3/max.xbm": {
+   "source": "stick/root/usr/local/share/themes/t3os/openbox-3/max.xbm",
+   "sha256": "3c1052cb5ed0e1c2cdebcde24af835db68ccb22d017406763944758e720d773d",
+   "mode": "644"
+  },
+  "usr/local/share/themes/t3os/openbox-3/max_toggled.xbm": {
+   "source": "stick/root/usr/local/share/themes/t3os/openbox-3/max_toggled.xbm",
+   "sha256": "66f47e2b78f599ca48005610f2a3458c8c67ffeccf21079e82037bee4edad37c",
+   "mode": "644"
+  },
+  "usr/local/share/themes/t3os/openbox-3/themerc": {
+   "source": "stick/root/usr/local/share/themes/t3os/openbox-3/themerc",
+   "sha256": "2470b16d17d3f35546738e2b580cdc6f6ab93d77f0cde245e48903b2d4a74f44",
+   "mode": "644"
+  }
+ },
+ "not_used": [
+  "etc/apt/apt.conf.d/52t3os-kernel",
+  "etc/apt/preferences.d/t3os-kernel",
+  "etc/apt/sources.list.d/t3os-kernel.sources",
+  "etc/chrony/sources.d/t3os-cloudflare.sources",
+  "etc/claude-code/managed-settings.json",
+  "etc/cloud/cloud.cfg.d/99-t3os.cfg",
+  "etc/codex/hooks.json",
+  "etc/gai.conf",
+  "etc/gtk-3.0/settings.ini",
+  "etc/gtk-4.0/settings.ini",
+  "etc/needrestart/conf.d/90-t3os.conf",
+  "etc/networkd-dispatcher/routable.d/50-t3os-wifi-powersave",
+  "etc/ssh/sshd_config.d/00-t3os.conf",
+  "etc/sysctl.d/90-t3os.conf",
+  "etc/systemd/system.conf.d/90-t3os.conf",
+  "etc/systemd/system/chrony-wait.service.d/90-t3os.conf",
+  "etc/systemd/system/cpu-performance.service",
+  "etc/systemd/system/net-watchdog.service",
+  "etc/systemd/system/net-watchdog.timer",
+  "etc/systemd/system/setvtrgb.service.d/90-t3os.conf",
+  "etc/systemd/system/t3os-firstboot.service",
+  "etc/systemd/system/t3os-tailscale.service",
+  "etc/systemd/system/t3os-wifi.service",
+  "etc/systemd/user.conf.d/90-t3os.conf",
+  "etc/systemd/user/t3os-update-agents.service",
+  "etc/systemd/user/t3os-update-agents.timer",
+  "etc/t3os/AGENTS.md",
+  "etc/t3os/vtrgb",
+  "etc/tmpfiles.d/t3os-terminals.conf",
+  "etc/update-motd.d/01-t3os",
+  "usr/local/bin/t3os",
+  "usr/local/bin/t3os-update-agents",
+  "usr/local/lib/t3os/clock.py",
+  "usr/local/lib/t3os/console",
+  "usr/local/lib/t3os/packages.sh",
+  "usr/local/lib/t3os/release",
+  "usr/local/lib/t3os/storage.sh",
+  "usr/local/sbin/net-watchdog",
+  "usr/local/sbin/t3os-desktop-setup",
+  "usr/local/sbin/t3os-firstboot",
+  "usr/local/sbin/t3os-tailscale-join",
+  "usr/local/sbin/t3os-wifi",
+  "usr/local/share/t3os/desktop.png",
+  "usr/share/glib-2.0/schemas/90_t3os.gschema.override"
+ ]
+}

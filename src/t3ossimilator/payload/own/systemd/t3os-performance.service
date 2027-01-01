@@ -1,0 +1,15 @@
+# Runs the processor at full speed. power-profiles-daemon and TuneD own the governor where they
+# run, so this asks them. Undo: systemctl disable --now t3os-performance.
+[Unit]
+Description=Run every CPU at full speed
+After=power-profiles-daemon.service tuned.service
+ConditionPathExists=/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/t3os-performance on
+ExecStop=/usr/local/sbin/t3os-performance off
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+# The live USB cannot start services or the user's programs. This finishes its work at the first
+# start, and then turns itself off. It never approves anything new: it reads the saved config.
+[Unit]
+Description=Finish the t3ossimilator refit that the live USB began
+Wants=network-online.target
+After=network-online.target multi-user.target
+ConditionPathExists=/etc/t3ossimilator/config.toml
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/t3ossimilator apply --yes --resume
+TimeoutStartSec=45min
+
+[Install]
+WantedBy=default.target

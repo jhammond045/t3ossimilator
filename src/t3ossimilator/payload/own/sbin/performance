@@ -1,0 +1,20 @@
+#!/bin/sh
+# on: full speed. off: what was there before. See t3os-performance.service.
+saved=/run/t3os-performance
+governors() { ls /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; }
+if systemctl -q is-active power-profiles-daemon && command -v powerprofilesctl >/dev/null; then
+  if [ "$1" = on ]; then
+    powerprofilesctl get >"$saved"
+    powerprofilesctl set performance # fails on hardware without this profile, and systemd shows it
+  else powerprofilesctl set "$(cat "$saved" 2>/dev/null || echo balanced)"; fi
+elif systemctl -q is-active tuned && command -v tuned-adm >/dev/null; then
+  if [ "$1" = on ]; then
+    tuned-adm active | sed -n 's/^Current active profile: //p' >"$saved"
+    tuned-adm profile throughput-performance
+  else tuned-adm profile "$(cat "$saved" 2>/dev/null || echo balanced)"; fi
+else
+  if [ "$1" = on ]; then
+    cat "$(governors | head -n 1)" >"$saved"
+    for f in $(governors); do echo performance >"$f"; done
+  else for f in $(governors); do cat "$saved" >"$f"; done; fi
+fi
