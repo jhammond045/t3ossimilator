@@ -8,6 +8,7 @@ Scenarios do not depend on each other, so they can run at the same time:
   full       every module and risk; the guard undoes unconfirmed changes, and a new connection confirms
   slim       previews; refusals; approved removal; rollback
 """
+import hashlib
 import json
 import os
 import re
@@ -26,6 +27,9 @@ cd /; { find etc usr/local home root/.ssh -xdev \( -type f -o -type l \) 2>/dev/
  sort | while read -r f; do if [ -L "$f" ]; then echo "L $(readlink "$f") $f"; else echo "F $(sha256sum <"$f" | cut -c1-16) $(stat -c %a:%U:%G "$f") $f"; fi; done; }
 """
 PACKAGES = {"apt": "dpkg-query -W -f '${db:Status-Status} ${Package}\\n' | sed -n 's/^installed //p' | sort", "pacman": "pacman -Qq | sort"}
+
+
+PROGRAM = hashlib.sha256(Path("/dist/t3ossimilator").read_bytes()).hexdigest()
 
 
 class Failed(Exception):
@@ -246,7 +250,7 @@ class Test:
             (self.out / "journal.log").write_text(self.vm.ssh("journalctl -b --no-pager -p warning | tail -n 200", timeout=30).stdout)
             self.vm.stop()
         bad = [r for r in self.results if not r["ok"]]
-        (self.out / "results.json").write_text(json.dumps({"distro": self.distro, "scenario": self.scenario, "checks": self.results}, indent=1))
+        (self.out / "results.json").write_text(json.dumps({"distro": self.distro, "scenario": self.scenario, "program": PROGRAM, "checks": self.results}, indent=1))
         print(f"== {self.distro} {self.scenario}: {len(self.results) - len(bad)} of {len(self.results)} checks passed", flush=True)
         return 1 if bad else 0
 

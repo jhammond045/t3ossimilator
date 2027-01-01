@@ -99,6 +99,22 @@ class Live(PC):
         with tempfile.TemporaryDirectory() as empty:
             self.assertEqual(live.roots(Path(empty), "ext4"), [])
 
+    def test_btrfs_copies_are_not_systems(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as folder:
+            paths = ("@", "@home", "@/.snapshots/1/snapshot", "@/before-update")
+            for path in paths:
+                (Path(folder) / path / "etc").mkdir(parents=True)
+                if path != "@home":
+                    for name, text in (("os-release", "ID=arch"), ("passwd", ""), ("fstab", "UUID=a / btrfs rw,subvol=/@ 0 0\n")):
+                        (Path(folder) / path / "etc" / name).write_text(text)
+            listed = SimpleNamespace(stdout="".join(f"ID 1 gen 2 top level 5 path {p}\n" for p in paths))
+            old, live.sh = live.sh, lambda *_, **__: listed
+            try:
+                self.assertEqual(live.roots(Path(folder), "btrfs"), ["@"])
+            finally:
+                live.sh = old
+
     def test_hibernated(self):
         self.assertEqual(live.hibernated([{"fstype": "ext4"}], self.root), "")
         self.assertIn("hibernated", live.hibernated([{"fstype": "swsuspend"}], self.root))

@@ -86,6 +86,7 @@ class LiveTest:
         self.results: list[dict] = []
         self.process = None
         self.console: "Console | None" = None
+        self.program = ""  # the hash of the one on the stick
 
     def check(self, name: str, good: bool, detail: str = "", must: bool = False) -> None:
         self.results.append({"name": name, "ok": bool(good), "detail": "" if good else detail[-3000:]})
@@ -132,6 +133,7 @@ class LiveTest:
         subprocess.run(["convert", str(self.work / "shot.ppm"), str(self.out / f"{name}.png")], check=False)
 
     def power_off(self) -> None:
+        self.program = re.search(r"[0-9a-f]{64}", self.console.shell("sha256sum /usr/local/bin/t3ossimilator")[1])[0]
         self.console.type("poweroff")
         try:
             self.process.wait(90)
@@ -324,7 +326,7 @@ class LiveTest:
             if self.process and self.process.poll() is None:
                 self.process.kill()
         bad = [r for r in self.results if not r["ok"]]
-        (self.out / "results.json").write_text(json.dumps({"distro": "live", "scenario": self.name, "checks": self.results}, indent=1))
+        (self.out / "results.json").write_text(json.dumps({"distro": "live", "scenario": self.name, "program": self.program, "checks": self.results}, indent=1))
         print(f"== live {self.name}: {len(self.results) - len(bad)} of {len(self.results)} checks passed", flush=True)
         return 1 if bad else 0
 

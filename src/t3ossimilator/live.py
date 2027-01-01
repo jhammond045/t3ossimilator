@@ -135,7 +135,16 @@ def roots(place: Path, fs: str) -> list[str]:
         path = line.partition(" path ")[2]
         if path and not re.search(r"(^|/)\.?snapshots?(/|$)|timeshift|docker|containers|machines", path, re.I) and is_root(place / path):
             found.append(path)
-    return found or ([""] if is_root(place) else [])
+    # A copy with another name still says in its fstab which subvolume the system really starts from.
+    def copied(path: str) -> bool:
+        home = named_root(fstab(Target(str(place / path)).text("/etc/fstab")))
+        return bool(home) and home != path and home in found
+    return [p for p in found if not copied(p)] or ([""] if is_root(place) else [])
+
+
+def named_root(rows: list[dict]) -> str:
+    """The subvolume that fstab mounts as /, or ""."""
+    return next((o[len("subvol="):].strip("/") for r in rows if r["place"] == "/" for o in r["options"] if o.startswith("subvol=")), "")
 
 
 def describe(d: dict, subvolume: str, place: Path) -> System:
@@ -160,11 +169,11 @@ def describe(d: dict, subvolume: str, place: Path) -> System:
     return system
 
 
-def hibernated(devices: list[dict], place: Path) -> str:
+def hibernated(devices: list[dict], *places: Path) -> str:
     """A hibernated system has its disks still open in the saved memory. Writing to them destroys data."""
     if any(d["fstype"] == "swsuspend" for d in devices):
         return "a swap partition of this PC holds a hibernated system. Start that system and shut it down normally first"
-    for name in ("swapfile", "swap.img", "swap/swapfile", "@swap/swapfile", "var/swap"):
+    for place, name in ((p, n) for p in places for n in ("swapfile", "swap.img", "swap/swapfile", "@swap/swapfile", "var/swap")):
         try:
             with open(place / name, "rb") as f:
                 f.seek(4086)
@@ -198,7 +207,7 @@ def scan() -> list[System]:
         try:
             for subvolume in roots(LOOK, d["fstype"]):
                 system = describe(d, subvolume, LOOK / subvolume)
-                system.blocked = system.blocked or hibernated(devices, LOOK / subvolume) or unclean(d)
+                system.blocked = system.blocked or hibernated(devices, LOOK / subvolume, LOOK) or unclean(d)
                 found.append(system)
         finally:
             unmount(LOOK)

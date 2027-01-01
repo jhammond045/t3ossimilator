@@ -23,6 +23,12 @@ def main() -> None:
     out = ["<!-- Made by tests/vm/report.py from the results of the last run. Do not edit. -->", "# What was tested", "",
            "Each row is a fresh virtual machine, made from the cloud image of the distribution itself. `tests/vm` has the code.", "",
            "| System | Test | Checks that passed |", "|---|---|---|"]
+    programs: dict[str, list] = {}
+    for r in results:
+        programs.setdefault(r.get("program", ""), []).append(f"{NAMES[r['distro']]} {r['scenario']}")
+    for program, tests in programs.items():
+        which = "All tests ran" if len(programs) == 1 else f"These ran: {', '.join(tests)}"
+        out[4:4] = [f"{which} with the program `t3ossimilator` with the SHA-256 `{program or 'unknown'}`.", ""]
     failed = []
     for r in results:
         good = sum(c["ok"] for c in r["checks"])
