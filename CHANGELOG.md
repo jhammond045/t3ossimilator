@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2027-01-01)
 
 First release, based on the coding-agent setup in t3os 0.0.9.
 

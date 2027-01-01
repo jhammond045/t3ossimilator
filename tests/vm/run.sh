@@ -13,7 +13,7 @@ free=$(df --output=avail -BG "$(docker info -f '{{.DockerRootDir}}')" 2>/dev/nul
 jobs=${JOBS:-2}
 [[ -z $free ]] || ((free >= 10 * jobs)) || { jobs=1; echo "Only $free GB are free, so the tests run one after the other." >&2; }
 [[ -z $free ]] || ((free >= 9)) || { echo "The tests need 9 GB of free disk." >&2; exit 1; }
-if printf '%s\n' "$@" | grep -q '^omarchy:' && [[ ! -s $images/omarchy.qcow2 ]]; then
+if [[ " $*" == *" omarchy:"* ]] && [[ ! -s $images/omarchy.qcow2 ]]; then
   docker run --rm --device /dev/kvm --tmpfs /tmp -v "$root/tests/vm:/vm:ro" -v "$images:/images" --mount type=volume,dst=/work t3ossimilator-bench python3 -u /vm/make_omarchy.py
 fi
 one() {
