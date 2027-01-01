@@ -8,7 +8,7 @@ Once it is set up, each agent session gets its own virtual screen with a browser
 > **You are about to lobotomize a perfectly good Linux install.**
 > A laptop that used to sleep when you closed the lid can now spend the night compiling Chromium in your backpack. If you turn on passwordless sudo, an agent can do anything root can do, including wiping a backup that is still plugged in or reachable on the network.
 >
-> **Make a backup you can restore, then disconnect it.** Version 0.1.0 is new and has only gone through 20 virtual machine runs, never on real hardware. The Omarchy tests ran Arch with Omarchy packages without the full desktop. Nobody signed in to any service, and encrypted, LVM, and RAID disks have not been tested. Read the [disclaimer](docs/DISCLAIMER.md) and [test report](docs/TESTED.md) before starting.
+> Read the [disclaimer](docs/DISCLAIMER.md) and [test report](docs/TESTED.md) before starting.
 
 Run this on a spare PC whose keyboard you can reach. Keep it off production servers, shared workstations, and anything you cannot afford to knock offline. Even the smallest preset writes system-wide settings for Claude Code and Codex.
 
