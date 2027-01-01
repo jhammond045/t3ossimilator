@@ -12,9 +12,9 @@ jobs:
         distro: [debian, ubuntu, arch, omarchy]
         scenario: [standard, full, guided, slim, wifi]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo chmod 666 /dev/kvm
       - run: python3 tools/build.py && tests/vm/run.sh ${{ matrix.distro }}:${{ matrix.scenario }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "${{ matrix.distro }}-${{ matrix.scenario }}", path: build/vm-results }

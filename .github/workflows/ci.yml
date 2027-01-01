@@ -15,12 +15,12 @@ jobs:
     container: ${{ matrix.image }}
     steps:
       - run: if command -v apt-get; then apt-get update -qq && apt-get install -y -qq git python3 ca-certificates curl shellcheck; else pacman -Syu --noconfirm git python curl shellcheck diffutils; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: PYTHONPATH=tests/unit python3 -m unittest discover -s tests/unit
       - run: python3 tools/parity.py --check
       - run: git config --global --add safe.directory "$PWD" && tools/reproduce.sh
   upstream:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 tools/sync_upstream.py --check
