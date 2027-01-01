@@ -30,10 +30,10 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--mark); outline-
 .run button:hover { background: #33302a }
 .small { font-size: .94rem; color: var(--soft) }
 section { border-top: 1px solid var(--line); padding: 2.5rem 0 }
-dl.presets { display: grid; grid-template-columns: 7.5rem 1fr; gap: .65rem 1.25rem; margin: 1rem 0 1.35rem; max-width: 66ch }
+dl.presets { display: grid; grid-template-columns: 7.5rem 1fr; gap: .8rem 1.25rem; margin: 1rem 0 1.5rem; max-width: 66ch }
 dl.presets dt { font-weight: 600 }
 dl.presets dd { margin: 0; color: var(--soft) }
-@media (max-width: 36rem) { dl.presets { grid-template-columns: 1fr; gap: .2rem } dl.presets dd { margin-bottom: .7rem } }
+@media (max-width: 36rem) { dl.presets { grid-template-columns: 1fr; gap: .2rem } dl.presets dd { margin-bottom: .8rem } }
 pre { background: var(--term); color: var(--term-ink); border-radius: .5rem; padding: 1.1rem; overflow-x: auto; line-height: 1.55; margin: 1.25rem 0 }
 pre b { color: var(--term-good); font-weight: 600 } pre i { color: var(--term-mark); font-style: normal; font-weight: 600 } pre span { color: var(--term-soft) }
 .wide { overflow-x: auto }
@@ -52,10 +52,10 @@ footer { border-top: 1px solid var(--line); padding-top: 1.5rem; padding-bottom:
 
   <div class="hero">
     <h1>The t3os agent setup, without wiping your disk.</h1>
-    <p class="lead"><a href="https://github.com/pingdotgg/t3os">t3os</a> sets up a spare PC for Claude Code, Codex, and T3 Code by erasing the drive. t3ossimilator brings its 0.0.9 setup to an existing Debian 13, Ubuntu 22.04, Arch Linux, or Omarchy 4 install in place, leaving your partitions, kernel, and boot loader alone.</p>
+    <p class="lead"><a href="https://github.com/pingdotgg/t3os">t3os</a> sets up a spare PC for Claude Code, Codex, and T3 Code by erasing the drive. t3ossimilator brings its 0.0.9 setup to an existing Debian 13, Ubuntu 22.04, Arch Linux, or Omarchy 4 install in place.</p>
     <div class="warning">
       <p><strong>Fair warning: this lobotomizes a perfectly good Linux install.</strong> A laptop that used to sleep with the lid shut can spend the night compiling Chromium in your backpack, and an agent with passwordless sudo can do anything root can do, including wiping a backup that is still plugged in.</p>
-      <p>Make a backup you can restore, then unplug it. Version 0.1.0 is new: tested across 20 VM runs, never on real hardware, never on encrypted, LVM, or RAID disks, and never signed in to services. The Omarchy tests used Arch with Omarchy packages without the full desktop. Read the <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/DISCLAIMER.md">disclaimer</a> and <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/TESTED.md">test report</a>.</p>
+      <p>Make a backup you can restore, then unplug it. Version 0.1.0 is new and has only gone through 20 virtual machine runs, with no real hardware behind it yet. The Omarchy tests ran Arch with Omarchy packages without the full desktop, nobody signed in to any service, and encrypted, LVM, and RAID disks have not been tested. Read the <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/DISCLAIMER.md">disclaimer</a> and <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/TESTED.md">test report</a>.</p>
     </div>
 
     <p class="cmd-label">Preview what would change first (no root, changes nothing):</p>
@@ -64,22 +64,28 @@ footer { border-top: 1px solid var(--line); padding-top: 1.5rem; padding-bottom:
     <p class="cmd-label">Run the guided setup (uses sudo, asks before applying):</p>
     <div class="run"><code id="install">curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh</code><button type="button" data-copy="install">Copy</button></div>
 
-    <p class="small">You can <a href="install.sh">read the script</a> first. It checks the download against <code>SHA256SUMS</code> from the same release, catching corruption, though someone who replaces both files can make them match.</p>
+    <p class="small">You can <a href="install.sh">read the script</a> first. It checks the download against <code>SHA256SUMS</code> from the same release, which catches a bad transfer. Anyone who can replace the binary on the server can replace the checksum file beside it.</p>
   </div>
+
+  <section>
+    <h2>What changes on the PC</h2>
+    <p>Running Claude Code or Codex over SSH works fine until an agent needs to inspect a web app, click through a login, or keep grinding overnight. Once t3ossimilator sets a box up, each agent session gets its own virtual screen with a browser it can see and click in, and you can watch or take over whenever you like. Your own desktop stays untouched.</p>
+    <p>The usual dev runtimes and build tools land alongside Claude Code, Codex, and T3 Code, and agents find notes describing what is actually installed on the machine. File watch limits go up so dev servers stop complaining, <code>/tmp</code> moves to disk so big builds do not fill RAM, and a watchdog restarts networking if the connection drops. If you approve keeping the machine awake, long jobs keep running after you walk away.</p>
+  </section>
 
   <section>
     <h2>Presets and approvals</h2>
     <dl class="presets">
       <dt><code>minimal</code></dt>
-      <dd>CLI tools, higher file limits, system-wide agent instructions, hardware checks and fixes, and clock sync.</dd>
+      <dd>Use this if you want to keep the machine mostly yours. You get the baseline CLI tools, higher file limits, clock sync, and system-wide agent notes, while skipping the virtual screens, browser, and agent installers.</dd>
       <dt><code>standard</code></dt>
-      <dd>Default. Adds agent screens, a browser, Claude Code, Codex, T3 Code, dev tools, updates, network repair, and sleep, Wi-Fi, and <code>/tmp</code> tweaks. Leaves sudo, SSH, firewall, and AppArmor alone.</dd>
+      <dd>This is the default. It sets up everything described above, while leaving sudo, SSH, your firewall, and AppArmor alone so it cannot lock you out or hand agents root.</dd>
       <dt><code>full</code></dt>
-      <dd>Adds Tailscale, local discovery, IPv4 preference, performance and battery settings, crash recovery, and optional security modules.</dd>
+      <dd>Pick this for a dedicated unattended box. It adds Tailscale, performance and battery settings, crash recovery, and the optional security modules like passwordless sudo, key-only SSH, and a firewall.</dd>
       <dt><code>none</code></dt>
-      <dd>Start empty and pick modules with <code>--enable</code>.</dd>
+      <dd>This starts blank if you would rather turn on individual modules by hand with <code>--enable</code>.</dd>
     </dl>
-    <p>Each risk needs its own approval before it runs, also with <code>--yes</code>, and saved approvals carry over to later runs. Agent screens share one user account's files and logins, and approved third-party installers run as that user. Read <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/SECURITY-CHOICES.md">security choices</a>.</p>
+    <p>Picking a preset that includes a risky module only queues it. Passing <code>--yes</code> only skips the final confirmation prompt; risky steps still wait until you approve each one, and saved approvals carry over to later runs. Agent screens share one user account's files and logins, and approved third-party installers run as that user. Read <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/SECURITY-CHOICES.md">security choices</a> for the full list.</p>
 <pre tabindex="0"><span>$ t3ossimilator plan --preset standard --approve always-on</span>
 
 Network repair
@@ -94,16 +100,17 @@ New GitHub CLI
   <section>
     <h2>Keeping your way back in</h2>
     <ul>
-      <li>When SSH or firewall rules change, keep your current session open and run <code>sudo t3ossimilator confirm</code> from a new connection. Otherwise a five-minute timer tries to undo those changes, though it does not survive a restart.</li>
+      <li>When SSH or firewall rules change, keep your current session open and run <code>sudo t3ossimilator confirm</code> from a new connection. Otherwise a five-minute timer rolls those changes back. That timer disappears if the PC restarts, leaving unconfirmed settings behind, so either confirm first or let it finish before rebooting.</li>
       <li><code>sudo t3ossimilator rollback</code> undoes recorded files, packages, and services while leaving tools and logins in your home folder alone. If the PC will not boot, <code>recover.sh</code> restores recorded files from any Linux live USB (<a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/RECOVERY.md">recovery guide</a>).</li>
-      <li><code>sudo t3ossimilator slim</code> only lists unused packages and their dependents; every removal needs explicit approval.</li>
+      <li><code>sudo t3ossimilator slim</code> only lists unused packages and their dependents. Every package in a removal needs explicit approval.</li>
       <li>To repeat a setup on another PC, copy <code>/etc/t3ossimilator/config.toml</code>, review the account and approvals, and make a fresh plan there.</li>
     </ul>
   </section>
 
   <section>
     <h2>How it compares with t3os 0.0.9</h2>
-    <p>Depending on the distribution, 33 or 34 of 39 features are covered. No distribution gets t3os's separate disk volumes, and Debian and Ubuntu keep their own kernels. Arch gets Chromium because Chrome is in the AUR, Ubuntu 22.04 draws screens on the CPU, Btrfs skips the swap file so snapshots keep working, and the <code>t3os</code> command, USB installer, branding, and update notices are left out.</p>
+    <p>Depending on the distribution, 33 or 34 of the 39 features in t3os 0.0.9 are covered. The main gaps are changes that are too risky to make on a live install. None of the four systems gets t3os's separate disk volumes for <code>/home</code> and T3 Code's data, since the installer never repartitions an existing drive. Debian and Ubuntu also stay on their own kernels with no automatic fallback to a newer one, because pulling a kernel from another release can leave a machine unable to boot.</p>
+    <p>A few smaller differences depend on the distribution, such as Chromium on Arch, CPU-rendered screens on Ubuntu 22.04, and skipping swap files on Btrfs. The <code>t3os</code> command, USB installer, console look, and update notices are left out on purpose. See <a href="https://github.com/jhammond045/t3ossimilator#whats-missing">what is missing in the README</a> for the details, or check every row in the <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/PARITY.md">parity table</a>.</p>
     <div class="wide"><table>
       <thead><tr><th>System</th><th>Covered</th><th>Missing</th><th>Left out or not needed</th></tr></thead>
       <tbody>
@@ -115,7 +122,7 @@ New GitHub CLI
 <!-- /parity -->
       </tbody>
     </table></div>
-    <p class="small" style="margin-top:1rem">Needs x86-64, systemd, Python 3.10+, a regular user account, and 2 to 10 GB of disk (update Arch and Omarchy fully first). <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/PARITY.md">See every feature and difference</a>.</p>
+    <p class="small" style="margin-top:1rem">Needs x86-64, systemd, Python 3.10 or newer, a regular user account, and about 2 to 10 GB of free disk space. Update Arch and Omarchy fully before starting.</p>
   </section>
 </main>
 <footer>
