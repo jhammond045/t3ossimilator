@@ -131,7 +131,9 @@ class Test:
                            r"dconf|gtk|cron|apt/sources|sysctl\.d/(README|99)|mailcap|magic|environment|avahi|ufw|pipewire|wireplumber|perl|libva|libpaper|papersize|tigervnc|papirus|skel)")
         changed = [p for p, line in files.items() if now.get(p) != line and not noise.search(p)]
         self.check("rollback gives every old file back", not changed, "\n".join(f"{files[p]}  ->  {now.get(p)}" for p in changed[:40]))
-        left = [p for p in now if p not in files and ("t3os" in p or "google" in p)]
+        # What the user's programs made for themselves stays, such as Chrome's profile. docs/RECOVERY.md says so.
+        data = re.compile(r"home/dev/\.(codex|claude|t3|config/google-chrome|config/chromium|local/share/vite-plus|cache|bun|npm)/")
+        left = [p for p in now if p not in files and re.search(r"t3os|google-(chrome|linux)|tailscale|github-cli", p) and not data.match(p)]
         self.check("rollback leaves no file of t3ossimilator", not left, "\n".join(left))
         gone, extra = packages - have, have - packages
         self.check("rollback gives the old packages back", not gone, " ".join(sorted(gone)))
@@ -152,6 +154,9 @@ class Test:
         self.check("it asks for a confirmation", "t3ossimilator confirm" in applied.stdout, applied.stdout[-800:])
         self.run("verify", "t3ossimilator verify")
         self.check("sudo needs no password", self.as_dev("sudo -n true").returncode == 0)
+        if self.distro == "omarchy":
+            self.ufw_stays(applied.stdout)
+            return
         rules = self.vm.ssh("nft list table inet t3os").stdout
         self.check("the firewall is on", "reject" in rules and "22" in rules, rules)
         self.check("sshd refuses passwords", "no" in self.vm.ssh("sshd -T | grep -i ^passwordauth").stdout)
@@ -176,6 +181,28 @@ class Test:
         self.check("the firewall is gone", self.vm.ssh("nft list table inet t3os").returncode != 0)
         masked = self.vm.ssh("systemctl is-enabled suspend.target").stdout.strip()
         self.check("the PC can sleep again", masked != "masked", masked)
+        self.vm.reboot()
+        self.check("the PC starts after the rollback", self.vm.ssh("true", user="dev").returncode == 0)
+
+    def ufw_stays(self, text: str) -> None:
+        """Omarchy has ufw. The firewall of t3os stays out, and the guard covers sshd alone."""
+        self.check("it says that ufw protects the PC", "ufw already protects this PC" in " ".join(text.split()), text)
+        ufw = "ufw status verbose; iptables -S | grep -c ufw"
+        before = self.vm.ssh(ufw).stdout
+        self.check("ufw is on, and there is no second firewall", "Status: active" in before and self.vm.ssh("nft list table inet t3os").returncode != 0, before)
+        self.check("sshd refuses passwords", "no" in self.vm.ssh("sshd -T | grep -i ^passwordauth").stdout)
+        time.sleep(35)
+        self.check("the guard undid sshd", "yes" in self.vm.ssh("sshd -T | grep -i ^passwordauth").stdout)
+        self.run("apply again", "t3ossimilator apply --guard 60 --yes", must=True)
+        self.run("confirm from a new connection", "sudo t3ossimilator confirm", user="dev")
+        self.vm.reboot()
+        self.run("verify after the restart", "t3ossimilator verify")
+        self.check("sshd still refuses passwords", "no" in self.vm.ssh("sshd -T | grep -i ^passwordauth").stdout)
+        snapshots = self.vm.ssh("snapper -c root list").stdout
+        self.check("there is a snapshot from before each run", "before t3ossimilator" in snapshots, snapshots)
+        self.run("rollback of everything", "t3ossimilator rollback --all --yes", must=True)
+        self.check("sudo asks again", self.as_dev("sudo -n true").returncode != 0)
+        self.check("ufw did not change", self.vm.ssh(ufw).stdout == before)
         self.vm.reboot()
         self.check("the PC starts after the rollback", self.vm.ssh("true", user="dev").returncode == 0)
 

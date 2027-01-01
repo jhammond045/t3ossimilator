@@ -22,7 +22,7 @@ sudo t3ossimilator rollback --only screens,t3code
 sudo t3ossimilator rollback --all
 ```
 
-It goes backwards through the journal: files, packages, services, groups. It leaves a file that you changed after the run, and says
+It goes backwards through the journal: files, packages, services, groups, and the lines that installers added to your `.bashrc` and similar files. It leaves a file that you changed after the run, and says
 where its old version is. `--force` takes the old version anyway. Packages that something else needs by now stay.
 
 What it does not undo, and says so:

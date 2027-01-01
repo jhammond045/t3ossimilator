@@ -224,12 +224,17 @@ class Engine:
             raise Problem("changes need root: sudo t3ossimilator rollback")
         # Not every protected name: the PC worked without what the run added. Only what somebody uses now.
         keep = set(slim.in_use(self.ctx)) | self.ctx.packages.essential()
-        left, failed = [], []
+        left, failed, waiting = [], [], []
         for run in sorted(runs, key=lambda r: r.id, reverse=True):
             for record in reversed(run.records()):
                 if record["undone"] or (only and record["module"] not in only):
                     continue
                 what = record.get("path") or " ".join(record.get("units", [])) or record["id"]
+                if self.target.offline and record["kind"] == "command" and record["undo"]:
+                    waiting.append(record["id"])
+                    continue
+                if waiting and record["module"] == "t3ossimilator" and record["id"] == "program":
+                    continue  # the running system needs it for the rest
                 say(f"undo {record['module']}: {record['kind']} {what}")
                 try:
                     note = undo(self.ctx, run, record, keep, force)
@@ -241,6 +246,8 @@ class Engine:
                     left.append(f"{record['module']}: {note}")
                     say(f"  {note}")
                 run.append({"event": "undone", "n": record["n"], "after": {"note": note}})
+        if waiting:
+            left.append(f"{', '.join(waiting)}: only the running system can undo this. Start it, and run `sudo t3ossimilator rollback --all` there")
         if not self.target.offline:
             for name in ("systemd", "sysctl", "logind"):
                 TRIGGERS[name](self.ctx)

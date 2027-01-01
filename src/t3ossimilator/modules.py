@@ -403,7 +403,7 @@ def agent_updates(b: Build):
 def user_start(b: Build, id: str, units: list[str]) -> Command:
     names = " ".join(units)
     return Command(id=id, user=b.user, online=True, why="Starts them now, without a new login", test=f"systemctl --user is-active {names} >/dev/null",
-                   do=f"systemctl --user daemon-reload && systemctl --user start {names}", undo=f"systemctl --user stop {names}", timeout=180)
+                   do=f"systemctl --user daemon-reload && systemctl --user start {names}", undo=f"systemctl --user stop {names}; rm -f ~/.local/share/systemd/timers/stamp-t3os-*", timeout=180)
 
 
 @module("t3code", "T3 Code server", "T3 Code runs as a service of the user, so you can give work to agents on this PC from other devices. `t3 up` connects them.",

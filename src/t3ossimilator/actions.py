@@ -121,7 +121,7 @@ class File(Action):
 
     def begin(self, ctx: Context, run: Run) -> dict:
         self._new = self.wanted(ctx, ctx.target.read(self.path))
-        return {"path": self.path, "sha256": digest(self._new), **run.save_file(self.path)}
+        return {"path": self.path, "sha256": digest(self._new), "folders": missing_folders(ctx, self.path), **run.save_file(self.path)}
 
     def apply(self, ctx: Context, run: Run) -> dict:
         ctx.target.write(self.path, self._new, self.mode, self.owner)
@@ -132,6 +132,15 @@ class File(Action):
 
     def describe(self) -> str:
         return self.path
+
+
+def missing_folders(ctx: Context, path: str) -> list[str]:
+    """The folders that have to be made for this file, the deepest first."""
+    out, folder = [], os.path.dirname(path)
+    while folder != "/" and not ctx.target.exists(folder):
+        out.append(folder)
+        folder = os.path.dirname(folder)
+    return out
 
 
 @dataclass
@@ -230,7 +239,7 @@ class Link(Action):
         return State(TODO, f"link to {self.to}")
 
     def begin(self, ctx: Context, run: Run) -> dict:
-        return {"path": self.path, "to": self.to, **run.save_file(self.path)}
+        return {"path": self.path, "to": self.to, "folders": missing_folders(ctx, self.path), **run.save_file(self.path)}
 
     def apply(self, ctx: Context, run: Run) -> dict:
         ctx.target.make_folders(self.path)
@@ -459,9 +468,20 @@ class Command(Action):
         return [f"run{' as ' + self.user.name if self.user else ''}: {line}" for line in self.do.strip().splitlines()]
 
     def begin(self, ctx: Context, run: Run) -> dict:
+        self._shell = shell_files(ctx, self.user)
         return {"undo": self.undo, "user": self.user.name if self.user else ""}
 
     def apply(self, ctx: Context, run: Run) -> dict:
+        try:
+            self._apply(ctx, run)
+        except Problem:
+            if edits := shell_edits(self._shell, shell_files(ctx, self.user)):  # also half an installer leaves lines
+                run.append({"event": "edits", "id": self.id, "edits": edits})
+            raise
+        edits = shell_edits(self._shell, shell_files(ctx, self.user))
+        return {"edits": edits} if edits else {}
+
+    def _apply(self, ctx: Context, run: Run) -> None:
         result = self._run(ctx, self.do, self.timeout)
         log = run.save_log(self.id, f"{self.do}\n--- exit {result.code}\n{result.out}\n--- stderr\n{result.err}")
         if not result.ok:
@@ -471,7 +491,57 @@ class Command(Action):
             raise Problem(f"{self.id} failed ({result.code}). Everything that it said: {log}\n" + "\n".join(named + lines[-8:]))
         if not self._run(ctx, self.test, 60).ok:
             raise Problem(f"{self.id} ran, but its check still fails: {self.test}")
-        return {}
+
+
+# Installers of other projects add lines to these, and nobody asked them to.
+SHELL_FILES = (".bashrc", ".profile", ".bash_profile", ".zshrc", ".zshenv", ".zprofile", ".config/fish/config.fish")
+
+
+def shell_files(ctx: Context, user: "User | None") -> dict[str, "str | None"]:
+    """path -> text, or None for a file that is not there. Links belong to a dotfile manager and are left alone."""
+    out: dict[str, "str | None"] = {}
+    for name in SHELL_FILES if user else ():
+        path = f"{user.home}/{name}"
+        if not ctx.target.path(path).is_symlink():
+            data = ctx.target.read(path)
+            out[path] = None if data is None else data.decode(errors="surrogateescape")
+    return out
+
+
+def shell_edits(before: dict, after: dict) -> list[dict]:
+    """What changed between two states, as blocks of text that undo can find again."""
+    out = []
+    for path, new in after.items():
+        old = before.get(path)
+        if new is None or new == old or path not in before:
+            continue
+        a, b = (old or "").splitlines(True), new.splitlines(True)
+        blocks = [["".join(a[i1:i2]), "".join(b[j1:j2])] for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if tag != "equal"]
+        out.append({"path": path, "new": old is None, "blocks": blocks})
+    return out
+
+
+def undo_edits(ctx: Context, edits: list) -> list[str]:
+    """Takes the lines of an installer out again. The lines of the user stay, also newer ones."""
+    left = []
+    for edit in reversed(edits):
+        path, place = edit["path"], ctx.target.path(edit["path"])
+        data = None if place.is_symlink() else ctx.target.read(path)
+        if data is None:
+            continue
+        text = data.decode(errors="surrogateescape")
+        for old, new in reversed(edit["blocks"]):
+            at = text.rfind(new) if new else -1
+            if at < 0:
+                left.append(f"{path}: lines of an installer were changed since, so they stay")
+                continue
+            text = text[:at] + old + text[at + len(new):]
+        if edit["new"] and not text.strip():
+            os.unlink(place)
+        else:
+            st = os.stat(place)
+            ctx.target.write(path, text.encode(errors="surrogateescape"), st.st_mode & 0o7777, (st.st_uid, st.st_gid))
+    return left
 
 
 # ---------------------------------------------------------------------- what follows a change
@@ -518,8 +588,17 @@ OFFLINE_TRIGGERS = {"packages"}
 
 def undo(ctx: Context, run: Run, record: dict, protected: "set[str]", force: bool = False) -> str:
     """Undoes one recorded change. Returns "" when it is undone, or why something was left."""
-    return {"file": undo_file, "link": undo_file, "install": undo_install, "remove": undo_remove, "unit": undo_unit,
+    note = {"file": undo_file, "link": undo_file, "install": undo_install, "remove": undo_remove, "unit": undo_unit,
             "groups": undo_groups, "command": undo_command}[record["kind"]](ctx, run, record, protected, force)
+    for folder in record.get("folders", []):  # that the run made
+        place = ctx.target.path(folder)
+        try:
+            if os.listdir(place) == [".uuid"]:  # fontconfig puts one into each font folder
+                os.unlink(place / ".uuid")
+            os.rmdir(place)
+        except OSError:
+            break  # something else is in it
+    return note
 
 
 def undo_file(ctx: Context, run: Run, record: dict, protected: set, force: bool) -> str:
@@ -620,10 +699,9 @@ def undo_groups(ctx: Context, run: Run, record: dict, protected: set, force: boo
 
 
 def undo_command(ctx: Context, run: Run, record: dict, protected: set, force: bool) -> str:
+    left = undo_edits(ctx, record.get("edits", []))
     if not record["undo"]:
-        return f"{record['id']} has no automatic undo. docs/RECOVERY.md says what it left"
-    if ctx.target.offline:
-        return f"{record['id']} can be undone only on the running system"
+        return "; ".join([f"what {record['id']} installed in the home folder stays. docs/RECOVERY.md says where it is", *left])
     if record["user"]:
         result = ctx.target.run_as(ctx.target.user(record["user"]), record["undo"], timeout=300)
     else:

@@ -95,6 +95,8 @@ class Run:
         for line in read_lines(self.folder / "journal.jsonl"):
             if line["event"] == "begin":
                 found[line["n"]] = {**line, "done": False, "undone": False}
+            elif line["event"] == "edits" and found:
+                found[max(found)]["edits"] = line["edits"]  # of a command that failed
             elif line["event"] in ("end", "undone") and line["n"] in found:
                 found[line["n"]].update(line.get("after", {}))
                 found[line["n"]]["done" if line["event"] == "end" else "undone"] = True

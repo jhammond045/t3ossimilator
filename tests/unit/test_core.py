@@ -92,6 +92,33 @@ class Files(PC):
         self.put("/etc/s.json", "{oops")
         self.assertEqual(actions.Json(id="j", path="/etc/s.json", settings={"a": 1}).check(self.context()).status, "keep")
 
+    def test_lines_of_an_installer_go_and_the_owners_stay(self):
+        from t3ossimilator.target import User
+        user = User("dev", os.getuid(), os.getgid(), "/home/dev", "/bin/bash")
+        self.put("/home/dev/.bashrc", "a\nb\n")
+        ctx = self.context()
+        before = actions.shell_files(ctx, user)
+        self.put("/home/dev/.bashrc", "a\n. tool-first\nb\n\n# tool\nexport T=1\n")
+        self.put("/home/dev/.zshrc", "export T=1\n")
+        edits = actions.shell_edits(before, actions.shell_files(ctx, user))
+        self.put("/home/dev/.bashrc", self.get("/home/dev/.bashrc") + "alias mine=1\n")
+        self.assertEqual(actions.undo_edits(ctx, edits), [])
+        self.assertEqual(self.get("/home/dev/.bashrc"), "a\nb\nalias mine=1\n")
+        self.assertFalse((self.root / "home/dev/.zshrc").exists())
+
+    def test_new_folders_go_and_used_ones_stay(self):
+        one = self.do(actions.File(id="a", path="/etc/new/deep/a", content=b"x"))
+        self.undo(one)
+        self.assertFalse((self.root / "etc/new").exists())
+        (self.root / "etc/empty").mkdir()
+        two = self.do(actions.File(id="a", path="/etc/empty/a", content=b"x"))
+        self.undo(two)
+        self.assertTrue((self.root / "etc/empty").exists())
+        three = self.do(actions.File(id="a", path="/etc/new/a", content=b"x"))
+        self.put("/etc/new/theirs", "x")
+        self.undo(three)
+        self.assertTrue((self.root / "etc/new/theirs").exists())
+
     def test_recover_script_works_alone(self):
         self.put("/etc/a b", "old\n")
         self.do(actions.File(id="a", path="/etc/a b", content=b"new\n"))

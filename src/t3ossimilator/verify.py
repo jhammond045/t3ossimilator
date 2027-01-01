@@ -60,7 +60,7 @@ def live(engine: Engine, on: set) -> list[Check]:
     if "sudo-nopasswd" in on and os.geteuid() == 0:
         check("sudo without a password", t.run_as(engine.user, "sudo -n true").ok, "sudo still asks. Another rule comes later")
     if "ssh-keys-only" in on and os.geteuid() == 0:
-        check("SSH refuses passwords", "passwordauthentication no" in t.run("sshd", "-T").out, "sshd still allows passwords")
+        check("SSH refuses passwords", "passwordauthentication no" in t.run("sshd", "-T").out.lower(), "sshd still allows passwords")
     if "firewall" in on and os.geteuid() == 0 and not engine.facts["firewall"]:
         check("firewall rules", "reject" in t.run("nft", "list", "table", "inet", "t3os").out, "the table inet t3os is not loaded")
     if "userns" in on:
