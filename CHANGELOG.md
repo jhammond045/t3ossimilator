@@ -1,10 +1,10 @@
-# Changes
+# Changelog
 
-## 0.1.0 (not released yet)
+## 0.1.0 (unreleased)
 
-The first version. Reference: t3os 0.0.9.
+First release, based on the coding-agent setup in t3os 0.0.9.
 
-- Debian 13, Ubuntu 22.04, Arch Linux and Omarchy 4
-- 29 modules in 3 presets, with an approval for each kind of risk
-- `guided`, `plan`, `apply`, `verify`, `status`, `rollback`, `confirm`, `slim`
-- A one-line installer, and a home page
+- Targets Debian 13, Ubuntu 22.04, Arch Linux and Omarchy 4.
+- Offers 29 modules and three presets, with separate approvals for each risk.
+- Includes `guided`, `plan`, `apply`, `verify`, `status`, `rollback`, `confirm` and `slim`.
+- Adds a [home page](https://jhammond045.github.io/t3ossimilator/) and [one-line installer](site/install.sh).

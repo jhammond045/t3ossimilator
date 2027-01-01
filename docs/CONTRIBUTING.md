@@ -1,43 +1,57 @@
-# Build, test, release
+# Contributing
+
+Keep examples generic. Leave private machine names, addresses and keys out of the repository. A unit test catches some of them. See [Extending](EXTENDING.md) for new distributions, modules and upstream updates.
 
 ## Build
 
+From a Git checkout with Python 3.10 or newer, run
+
 ```sh
-python3 tools/build.py          # dist/: the program, .deb, PKGBUILD, SHA256SUMS
+python3 tools/build.py
+tools/reproduce.sh
 ```
 
-The program needs only Python 3.10 to build and to run. The same commit gives the same bytes: `tools/reproduce.sh` builds twice and compares.
+The first command writes the standalone program, a `.deb`, a `PKGBUILD` and `SHA256SUMS` to `dist/`. The second builds twice and compares the bytes. The Python program needs no extra Python packages to build or run. Use the same commit and archive timestamp when comparing builds.
 
 ## Test
 
+Run the unit tests without root. They use test fixtures and leave the installed system alone. The sync check downloads the pinned upstream source for comparison.
+
 ```sh
-PYTHONPATH=tests/unit python3 -m unittest discover -s tests/unit      # seconds, no root, changes nothing
+PYTHONPATH=tests/unit python3 -m unittest discover -s tests/unit
 python3 tools/sync_upstream.py --check && python3 tools/parity.py --check
+```
+
+Test system changes in disposable VMs. Never test on a PC you depend on. Build first, then run the scenarios you need.
+
+```sh
 tests/vm/run.sh debian:standard debian:full debian:slim debian:wifi ubuntu:standard arch:standard omarchy:standard
 ```
 
-The VM tests need Docker, `/dev/kvm`, 9 GB of free disk and 3 GB of memory for each job. They make a fresh virtual machine from the distribution's own cloud image,
-run the program there as a user would, restart it, drive a real browser on an agent screen, and compare every file in `/etc` and the home folders after the rollback.
-Never try changes on a PC that you need.
+You need Docker and `/dev/kvm`. Allow at least 9 GB of free disk and roughly 3 GB of memory per job. The runner defaults to two jobs. Use `JOBS=1` for one at a time.
 
-`python3 tests/vm/report.py` writes `docs/TESTED.md` from the results. Do not write a result by hand.
+The suite starts fresh VMs from distribution images. The Omarchy fixture uses Arch with Omarchy packages, without a full desktop. Scenarios exercise installation, reboots, a real browser on an agent screen and rollback. The rollback comparison looks at packages and files under `/etc` and home directories, with exclusions for package scripts and application data. Tests do not sign in to services.
+
+Generate [the test report](TESTED.md) from actual results with `python3 tests/vm/report.py`. Never enter results by hand.
 
 ## Release
 
-1. A new version in `src/t3ossimilator/__init__.py` and `CHANGELOG.md`.
-2. All tests, also the VM tests, on the commit that you release. `tests/vm/report.py`.
-3. Build, and compare with a second build on another PC.
-4. Push the tag `v<version>`. `.github/workflows/release.yml` builds everything and makes a **draft** release. Compare its `SHA256SUMS` with yours, and publish it.
-   It must be a normal release and not a pre-release: the one-line installer takes the newest normal one. Sign the tag if you have a key.
+1. Update `src/t3ossimilator/__init__.py` and [the changelog](../CHANGELOG.md).
+2. Run all tests, including VM scenarios, on the release commit. Run `python3 tests/vm/report.py`.
+3. Build and compare the artifacts with a second build on another PC.
+4. Tag the commit `v<version>`. Sign the tag if you have a key. Push the tag to trigger `.github/workflows/release.yml`.
+5. Compare the draft release’s `SHA256SUMS` with yours. Publish a regular release. The one-line installer skips prereleases.
 
-## The home page and the one-line installer
+## Home page and installer
 
-`site/` is the home page, with `install.sh`. `.github/workflows/pages.yml` publishes it from `main`, and only when the repository is public. In the repository's settings, "Pages" needs "GitHub Actions" as
-its source. In a fork, change the address in `site/` and `README.md`. To try the script against your own build:
+Set the repository’s Pages source to **GitHub Actions**. For a public repository, `.github/workflows/pages.yml` publishes `site/` on relevant pushes to `main` or a manual run. In a fork, update the addresses in `site/` and the [README](../README.md).
+
+To try `site/install.sh` against your own build, serve the artifacts locally and request a plan. Exit code 2 means changes are pending.
 
 ```sh
-python3 -m http.server -d dist 8000 &
-T3OSSIMILATOR_FROM=http://127.0.0.1:8000 sh site/install.sh plan
+python3 -m http.server -d dist 8000 --bind 127.0.0.1 &
+server_pid=$!
+sleep 1
+T3OSSIMILATOR_FROM=http://127.0.0.1:8000 sh site/install.sh plan || test "$?" -eq 2
+kill "$server_pid"
 ```
-
-Keep this project generic: no names, addresses or keys of anybody's machines. A unit test looks for some.

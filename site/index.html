@@ -39,6 +39,8 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 th, td { text-align: left; padding: .55rem .9rem .55rem 0; border-bottom: 1px solid var(--line) }
 ul { padding-left: 1.2rem; margin: 0 } li { margin: .4rem 0; max-width: 66ch }
 footer { border-top: 1px solid var(--line); padding-top: 1.5rem; padding-bottom: 3rem; color: var(--soft); font-size: .92rem }
+.warning { border-left: .25rem solid var(--mark); padding: .75rem 1rem; background: var(--card) }
+.warning strong { color: var(--mark) }
 </style>
 </head>
 <body>
@@ -46,27 +48,28 @@ footer { border-top: 1px solid var(--line); padding-top: 1.5rem; padding-bottom:
   <div class="name"><span>t3ossimilator</span><a href="https://github.com/jhammond045/t3ossimilator">GitHub</a></div>
 
   <div class="hero">
-    <h1>t3os benefits for the Linux you already have.</h1>
-    <p class="lead"><a href="https://github.com/pingdotgg/t3os">t3os</a> turns a spare PC into a machine for coding agents, and erases its disk to do that. t3ossimilator adds the same setup to an installed Debian, Ubuntu, Arch or Omarchy. Your system and your files stay.</p>
+    <h1>Give coding agents a desktop on your Linux PC.</h1>
+    <p class="lead"><a href="https://github.com/pingdotgg/t3os">t3os</a> erases the disk when it installs. T3OS Assimilator adds its coding-agent setup to Debian 13, Ubuntu 22.04, Arch Linux or Omarchy 4 in place.</p>
+    <p class="warning"><strong>Warning! Elective Linux lobotomy.</strong> Your perfectly good laptop could spend all night working with the lid shut. An agent with unrestricted sudo can do anything root can do. Make a backup you can restore. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/DISCLAIMER.md">Read the disclaimer</a>.</p>
     <div class="run"><code id="install">curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh</code><button type="button" data-copy="install">Copy</button></div>
-    <p class="small">It asks what you want, shows every change, and waits for your yes.</p>
-    <p>To only look, without root:</p>
+    <p class="small">Guided setup uses sudo. Choose modules, review the plan and confirm before it applies the changes.</p>
+    <p>Preview the plan first without root.</p>
     <div class="run"><code id="plan">curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh -s -- plan</code><button type="button" data-copy="plan">Copy</button></div>
-    <p class="small">You can <a href="install.sh">read the script</a> first. It downloads the newest release, checks its SHA-256, and starts it.</p>
+    <p class="small">You can <a href="install.sh">read the script</a> first. It checks the download against SHA-256 from the same release. This catches corruption, but cannot detect replacement of both files.</p>
   </div>
 
   <section>
-    <h2>Choose how much</h2>
+    <h2>Choose a preset</h2>
     <div class="three">
-      <div><h3>Minimal</h3><p>The command line tools that agents expect, higher limits for open and watched files, and notes that tell agents about the PC. Nothing runs all the time.</p></div>
-      <div><h3>Standard</h3><p>Also a private screen for each agent with a browser, Claude Code, Codex, T3 Code, dev tools, network repair, and a PC that stays awake.</p></div>
-      <div><h3>Full</h3><p>Also the security and power choices of t3os: sudo without a password, SSH with keys only, its firewall, Tailscale, and full processor speed.</p></div>
+      <div><h3>Minimal</h3><p>Install command-line tools, raise file limits, add system-wide agent instructions, check hardware and sync the clock.</p></div>
+      <div><h3>Standard</h3><p>Add separate agent screens, a browser, Claude Code, Codex, T3 Code, development tools, network repair and the option to stay awake.</p></div>
+      <div><h3>Full</h3><p>Add Tailscale and performance settings. Decide separately whether to allow passwordless sudo, disable SSH passwords or add a firewall.</p></div>
     </div>
   </section>
 
   <section>
-    <h2>Nothing risky happens without its name</h2>
-    <p>Each kind of risk needs its own approval, even when a script runs it. The standard preset changes none of your security settings.</p>
+    <h2>Review the approvals</h2>
+    <p>Standard leaves sudo, SSH, firewall and AppArmor policy alone. Each listed risk needs approval, even with <code>--yes</code>. Saved approvals carry over to later runs.</p>
 <pre tabindex="0"><span>$ t3ossimilator plan --preset standard --approve always-on</span>
 
 Network repair
@@ -77,16 +80,16 @@ New GitHub CLI
   <i>APPROVE</i>  /etc/apt/sources.list.d/t3ossimilator-github-cli.list  <span>new file</span>
            needs: vendor-repos</pre>
     <ul>
-      <li><strong>Undo every run.</strong> <code>sudo t3ossimilator rollback</code> puts back the old files, packages and services. It tells you what it leaves, such as tools in your home folder.</li>
-      <li><strong>A way back in.</strong> New SSH and firewall settings go back after 5 minutes unless you confirm them from a new connection.</li>
-      <li><strong>Remove what you do not use.</strong> <code>t3ossimilator slim</code> finds candidates. Nothing goes until you name each package, and the kernel, network and SSH cannot go.</li>
-      <li><strong>Repeat it.</strong> One config file makes the next PC the same.</li>
+      <li><strong>Undo a run.</strong> <code>sudo t3ossimilator rollback</code> works backward through recorded changes. Tools and logins in your home folder stay.</li>
+      <li><strong>Test SSH access.</strong> Run <code>sudo t3ossimilator confirm</code> from a new connection. The default five-minute timer to undo unconfirmed SSH and firewall changes does not survive a restart.</li>
+      <li><strong>Check unused packages.</strong> <code>t3ossimilator slim</code> lists candidates. Removal requires approval for every package, including dependents.</li>
+      <li><strong>Set up another PC.</strong> Copy the config, review the approvals and make a new plan there.</li>
     </ul>
   </section>
 
   <section>
     <h2>How close is it to t3os?</h2>
-    <p>We compared 39 parts of t3os 0.0.9. Two are missing on purpose: this does not split your disk into separate volumes, and it does not replace the kernel of Debian or Ubuntu.</p>
+    <p>The comparison covers 39 features of t3os 0.0.9. The installer never repartitions or formats disks, replaces the kernel or changes the boot loader.</p>
     <div class="wide"><table>
       <thead><tr><th>System</th><th>Covered</th><th>Missing</th><th>Left out or not needed</th></tr></thead>
       <tbody>
@@ -98,21 +101,21 @@ New GitHub CLI
 <!-- /parity -->
       </tbody>
     </table></div>
-    <p class="small" style="margin-top:1rem">Covered parts can work in another way, or wait for your approval. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/PARITY.md">See every part and difference</a>.</p>
+    <p class="small" style="margin-top:1rem">Some features work differently or need approval. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/PARITY.md">See every part and difference</a>.</p>
   </section>
 
   <section>
     <h2>Before you start</h2>
     <ul>
       <li>You need a 64-bit Intel or AMD PC, systemd, Python 3.10 or newer, and 2 to 10 GB of free disk.</li>
-      <li>Version 0.1 is new. It was tested in virtual machines, and not yet on many real PCs. Have a backup. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/TESTED.md">What was tested</a></li>
-      <li>An agent with <code>sudo</code> can read and change everything on the PC, with this program or without it.</li>
-      <li>If the PC does not start after a run, a small script puts the old files back from the live USB of any Linux. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/RECOVERY.md">Recovery</a></li>
+      <li>Version 0.1 is new. Testing used virtual machines only, never real hardware. The Omarchy VM ran Arch with Omarchy packages, without a full Omarchy desktop. Nobody signed in to any service. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/TESTED.md">What was tested</a></li>
+      <li>After approval, setup downloads and runs third-party installers as your user. Separate screens share that account’s files and logins.</li>
+      <li>If the PC will not boot, use <code>recover.sh</code> from any Linux live USB to restore recorded files. <a href="https://github.com/jhammond045/t3ossimilator/blob/main/docs/RECOVERY.md">Recovery</a></li>
     </ul>
   </section>
 </main>
 <footer>
-  <p>An independent project under the <a href="https://github.com/jhammond045/t3ossimilator/blob/main/LICENSE">MIT license</a>. It is not made, checked or supported by T3 Tools Inc., Canonical, Debian, Arch Linux or Omarchy. It sends nothing to anybody.</p>
+  <p>An independent project under the <a href="https://github.com/jhammond045/t3ossimilator/blob/main/LICENSE">MIT license</a>. No affiliation with or endorsement by T3 Tools Inc., Canonical, Debian, Arch Linux, Omarchy, Anthropic, OpenAI or Google.</p>
 </footer>
 <script>
 for (const button of document.querySelectorAll("[data-copy]")) button.addEventListener("click", async () => {

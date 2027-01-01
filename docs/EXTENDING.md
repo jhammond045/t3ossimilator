@@ -1,39 +1,50 @@
-# Another distribution, or a new module
+# Add a distribution or module
 
-## A distribution of a family that is here (apt or pacman)
+For a custom preset, start with a [config file](CONFIG.md). Unless otherwise indicated, source paths are relative to `src/t3ossimilator/`.
 
-Write one TOML file. While you try it, put it into `/etc/t3ossimilator/distros.d/<ID>.toml`, where `<ID>` is `ID=` from `/etc/os-release`. No rebuild is needed.
+## Add an apt or pacman distribution
+
+Find `ID` in `/etc/os-release`. The detector tries that ID first, then each entry in `ID_LIKE`. A fallback uses the first known definition and adds an untested-combination note.
+
+Try a definition in `/etc/t3ossimilator/distros.d/<ID>.toml`. It takes effect without a rebuild and replaces any bundled definition of that name. This example illustrates inheritance. Replace the sample package list and record only versions you have tested.
 
 ```toml
-inherits = "ubuntu"            # everything that is not here comes from there
+inherits = "ubuntu"
 name = "Linux Mint"
-tested = ["22"]                # other versions work too, with a note in the plan
-protected = ["mint-*"]         # slimming never removes these, on top of the inherited ones
+tested = ["22"]
+protected = ["mint-*"]
 
-[packages]                     # only the groups that differ
+[packages]
 chrome = ["chromium"]
 
-[versions."22".packages]       # only for this version
+[versions."22".packages]
 screens = ["..."]
 ```
 
-Groups: `base`, `tools`, `dev-needs`, `screens`, `chrome`, `electron`, `rust`, `mdns`, `tailscale`, `firewall`. Packages that the sources do not have are skipped, and the plan names them.
-A system whose `ID_LIKE` names a known distribution already works as that one, with the note that nobody tested it.
+Package groups and settings inherit by key. Protected patterns extend the parent list. Version-specific packages override whole groups. Unlisted versions can proceed with a note. Review the plan for missing packages. The installer skips unavailable names.
 
-To send it to this project: move the file to `src/t3ossimilator/data/distros/`, add a column to `data/parity.toml`, an image to `tests/vm/images.sh`
-and `IMAGES` in `tests/vm/lifecycle.py`, and run `tests/vm/run.sh <name>:standard <name>:full <name>:slim`. `tested` lists only what passed.
+The groups are `base`, `tools`, `dev-needs`, `screens`, `chrome`, `electron`, `rust`, `mdns`, `tailscale` and `firewall`.
 
-## Another package manager
+To contribute a definition, move it to `src/t3ossimilator/data/distros/`. Add a distribution column to `data/parity.toml`, an image in `tests/vm/images.sh` and an entry in `IMAGES` in `tests/vm/lifecycle.py`. From the repository root, replace `NAME` with the test image ID and run the [VM suite](CONTRIBUTING.md#test).
 
-Write a class in `packages.py` with the methods of `Backend`, and add it to `BACKENDS`. `preview_install` and `preview_remove` must ask the package
-manager itself, because slimming trusts them: what they do not name must not go. `install` must never remove, and `remove` must take
-only the packages that it was given. Then write its TOML file. Everything else works on `Target` and does not know the distribution.
+```sh
+tests/vm/run.sh NAME:standard NAME:full NAME:slim
+```
 
-It needs systemd. Immutable systems such as Fedora Silverblue or NixOS do not fit: this program changes `/etc` and `/usr/local` in place.
+List only versions that passed in `tested`.
 
-## A module
+## Add a package manager
 
-A function in `modules.py` that yields actions:
+Implement the methods of `Backend` in `packages.py`. Register the class in `BACKENDS` and write its distribution TOML. Use `Target` for system access. Check family-specific branches in modules and the planner when adding a family.
+
+- Ask the package manager for `preview_install` and `preview_remove`. Slimming depends on the complete removal list.
+- Ensure `install` cannot remove packages and `remove` accepts only the named set.
+
+The program requires systemd and writes directly to `/etc` and `/usr/local`. This model does not fit systems such as Fedora Silverblue or NixOS.
+
+## Add a module
+
+Define a generator in `modules.py`. The decorator supplies its ID, title, benefit, cost, presets and risks.
 
 ```python
 @module("my-module", "Short title", "What it gives.", "What it costs.", STANDARD, ("always-on",))
@@ -43,17 +54,14 @@ def my_module(b: Build):
     yield Unit(id="service", names=["foo.service"])
 ```
 
-- Every action can say what it would do, do it, and undo it from the journal. Prefer `File`, `Block`, `Json`, `Install` and `Unit` over `Command`.
-- A `Command` needs a `test` that is true when it is done, and an `undo`.
-- Anything that lowers security, opens a port, runs code from a website or can lose work needs a risk. `RISKS` explains each one to the user.
-- Keep what the owner has. `foreign="keep"` leaves a file that is not from this program.
-- Add a feature to `data/parity.toml`. `tools/parity.py --check` fails until you do.
+1. Choose actions that can preview, apply and undo changes from the journal. Prefer `File`, `Block`, `Json`, `Install` and `Unit`. Use `foreign="keep"` to preserve files the program does not manage.
+2. Give a `Command` a `test` that succeeds when the work is done and an `undo` command. Document any unavoidable leftovers.
+3. Declare risks for reduced security, exposed ports, downloaded code or potential loss of work. Explain each in `RISKS`.
+4. Map the module to a feature in `data/parity.toml`. Regenerate with `python3 tools/parity.py`. The check `python3 tools/parity.py --check` rejects missing coverage.
 
-Presets for your own PCs are config files: see [Settings](CONFIG.md).
+## Update the t3os reference
 
-## A new release of t3os
-
-1. Change `VERSION`, `COMMIT` and `SHA256` in `tools/sync_upstream.py`, and run it. It stops if the text that one of our changes replaces is no longer there.
-2. Read its changelog and `git diff` of the payload. Run `tools/parity.py`: it names each new file that no feature covers.
-3. Decide for each: take it, adapt it, or write in `data/parity.toml` why not.
-4. Run the VM tests.
+1. Set `VERSION`, `COMMIT` and `SHA256` in `tools/sync_upstream.py`. Run `python3 tools/sync_upstream.py`. It stops if text targeted by a local change has disappeared.
+2. Read the upstream changelog and inspect the payload with `git diff`. Run `python3 tools/parity.py` to find uncovered files.
+3. Adopt or adapt each new feature, or explain its omission in `data/parity.toml`.
+4. Regenerate the comparison and run the VM tests.

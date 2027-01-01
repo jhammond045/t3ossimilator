@@ -1,10 +1,9 @@
 # Report a security problem
 
-Use "Report a vulnerability" on the Security page of this repository, so that it stays private until there is a fix. Say what
-happens, on which distribution, and how to repeat it. Do not send `plan.json` or the journal without reading them: they
-have the host name, the user name and paths.
+Use **Report a vulnerability** on the repository’s [Security page](https://github.com/jhammond045/t3ossimilator/security) to keep the report private while a fix is prepared. Include the distribution and version, what happened and how to reproduce it.
 
-Problems in the files of t3os itself (`src/t3ossimilator/payload/t3os`, without the changes in `docs/upstream.patch`) belong to
-[t3os](https://github.com/pingdotgg/t3os/blob/main/SECURITY.md). When in doubt, report it here.
+Review and redact attachments first. The plan and journal can reveal hostnames, account names and local paths. Avoid sending entire run directories. They contain logs and copies of private files.
 
-Only the newest release gets fixes. What this program changes on purpose is in [Security choices](docs/SECURITY-CHOICES.md).
+If the problem also exists in the original files under `src/t3ossimilator/payload/t3os`, check [our changes](docs/upstream.patch). Report issues in unchanged upstream code through the [t3os security process](https://github.com/pingdotgg/t3os/blob/main/SECURITY.md). If you’re unsure where the problem belongs, report it here.
+
+Only the latest release receives fixes. See [Security choices](docs/SECURITY-CHOICES.md) for intentional changes and their risks.

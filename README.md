@@ -1,104 +1,92 @@
-# t3ossimilator
+# t3ossimilator (T3OS Assimilator)
 
-Brings the benefits of [t3os](https://github.com/pingdotgg/t3os) to the Linux that you already have. In place: your
-system, your files and your security settings stay.
-
-t3os turns a spare PC into a machine for coding agents, and it erases the disk to do that. t3ossimilator gives an
-installed Debian, Ubuntu, Arch or Omarchy the same things, one module at a time: private screens that agents can see
-and use, Claude Code, Codex and T3 Code, the tools and limits that they need, and a PC that stays awake and repairs
-its network. You see every change first, you approve every risk by name, and you can undo every run.
+Give coding agents their own screens, a browser and development tools on the Linux PC you already have. [t3os](https://github.com/pingdotgg/t3os) erases the disk when it installs. This independent project brings its 0.0.9 setup to Debian 13, Ubuntu 22.04, Arch Linux and Omarchy 4 in place.
 
 > [!WARNING]
-> Version 0.1 is new. It was tested in virtual machines, and not yet on many real PCs. Have a backup.
-> An agent with `sudo` can read and change everything on the PC, with this program or without it.
+> **You are about to lobotomize a perfectly good Linux install.**
+> It used to sleep when you closed the lid. Now it could spend the night compiling Chromium in your backpack.
+> With passwordless sudo, an agent can also delete your backup if it can reach it.
+>
+> **Make a backup you can restore. Disconnect it.** Version 0.1 is new. Testing took place in virtual machines only, never on real hardware. The Omarchy VM ran Arch with Omarchy packages, without the full desktop. Nobody signed in to any service during testing.
+> Read the [disclaimer](docs/DISCLAIMER.md) and [test scope](docs/TESTED.md) before you start.
 
-It is an independent project. It is not made, checked or supported by T3 Tools Inc., Canonical, Debian, Arch Linux or Omarchy.
+Use a spare PC you can reach at the keyboard. Avoid production servers, shared workstations and any PC you can’t afford to take offline. Even the smallest preset writes system-wide settings for Claude Code and Codex. The installer never repartitions or formats a disk or replaces the kernel or boot loader.
 
-## Start
+## Look first
 
-You need systemd, Python 3.10 or newer, x86-64, and 2 to 10 GB of free disk, depending on the modules.
+You need x86-64, systemd, Python 3.10 or newer and a regular user account. Budget about 2–10 GB of free space depending on the modules, plus any swap file. On Arch and Omarchy, update the whole system first. The tool avoids partial upgrades.
 
-```sh
-curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh
-```
-
-It asks what you want, shows every change, and makes them after your yes. To only look, without root:
+Preview the default plan without root. Exit code 2 means there are changes to review.
 
 ```sh
 curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh -s -- plan
 ```
 
-[The script](site/install.sh) downloads the newest release, compares it with its `SHA256SUMS`, and starts it. Both files come from the same release,
-so this finds a damaged download, and not a release that somebody replaced. To check against a hash from elsewhere, set `T3OSSIMILATOR_SHA256`.
+Both one-liners run [this shell script](site/install.sh). It downloads the latest regular release, checks the program against the same release’s `SHA256SUMS`, then runs it. That catches corruption. Someone who replaces both files can make them match. To check a hash you obtained independently, set `T3OSSIMILATOR_SHA256` in the environment of `sh`.
 
-### Without the script
+## Install
+
+```sh
+curl -fsSL https://jhammond045.github.io/t3ossimilator/install.sh | sh
+```
+
+Guided mode uses sudo, refreshes package lists on Debian and Ubuntu, asks about modules and approvals, then shows the plan. Review it before you say yes. Sign in to the tools yourself afterward.
+
+You can also download `t3ossimilator` from [Releases](https://github.com/jhammond045/t3ossimilator/releases), check it against `SHA256SUMS` and run it directly.
 
 ```sh
 chmod +x t3ossimilator
-./t3ossimilator plan          # shows what would change. Needs no root and changes nothing
-sudo ./t3ossimilator          # asks questions, shows the changes, and makes them after your yes
+./t3ossimilator plan --diff
+sudo ./t3ossimilator
 ```
 
-Get the file from a release and compare it with `SHA256SUMS`, or [build it](docs/CONTRIBUTING.md#build): the same commit gives the same bytes.
-There is also a `.deb` and a `PKGBUILD`. For a fresh install, use t3os itself.
+There’s a Debian package, an Arch PKGBUILD and a [reproducible build](docs/CONTRIBUTING.md#build) too.
 
-On Arch and Omarchy, update the whole system first. This program never does a partial upgrade.
+## Choose a preset
 
-## What it does
-
-| Preset | You get |
+| Preset | What it selects |
 |---|---|
-| `minimal` | Command line tools, higher limits, notes for agents, hardware checks. Nothing that runs all the time |
-| `standard` | And agent screens, a browser, Claude Code, Codex, T3 Code, dev tools, network repair, a PC that never sleeps |
-| `full` | And the security and power choices of t3os: passwordless sudo, SSH with keys only, its firewall, Tailscale, full speed |
+| `minimal` | Command-line tools, higher file limits, agent instructions, hardware checks and fixes, and clock synchronization |
+| `standard` (default) | Minimal plus agent screens, a browser, Claude Code, Codex, T3 Code, development tools, updates, network repair and changes to sleep, Wi-Fi and temporary storage |
+| `full` | Standard plus Tailscale, local discovery, IPv4 preference, performance and battery settings, crash recovery and optional security changes |
+| `none` | Start empty and select modules with `--enable` |
 
-`t3ossimilator modules` explains each module and risk. [What you get of t3os](docs/PARITY.md) compares every part, for each
-distribution, and names the gaps.
+Run `t3ossimilator modules` for the details. [Compare all features by distribution](docs/PARITY.md).
 
-**Nothing risky happens without its name.** Each of these needs its own `--approve`, also with `--yes`:
-`remote-installers`, `vendor-repos`, `always-on`, `restarts`, `network-exposure`, `security-sudo`, `security-ssh`, `security-firewall`,
-`security-userns`. The standard preset changes no security setting. [Security](docs/SECURITY-CHOICES.md) explains what t3os chose, and what it costs.
+Standard leaves sudo, SSH, firewall and AppArmor policy alone. Screens still share one account and can add it to device groups. Full **selects** the security modules. Each needs approval before it runs.
 
-## The same result again
+Guided mode asks about pending risks. In scripts, repeat `--approve` for each one you accept. For example, preview the effect of allowing the PC to stay awake with `t3ossimilator plan --approve always-on`. The other approvals are `remote-installers`, `vendor-repos`, `restarts`, `network-exposure`, `security-sudo`, `security-ssh`, `security-firewall` and `security-userns`. Unapproved steps wait. Other steps can proceed. **Saved approvals carry forward.** Read the [security choices](docs/SECURITY-CHOICES.md).
 
-The guided mode writes `/etc/t3ossimilator/config.toml`. That file says everything, so you can copy it to the next PC:
+## Check access and undo changes
+
+If SSH or firewall settings change, keep your session open. Test a **new SSH connection** and run `sudo t3ossimilator confirm` there. By default a timer attempts to undo those changes after five minutes. **It does not survive a restart.**
+
+```sh
+sudo t3ossimilator verify
+sudo t3ossimilator status
+sudo t3ossimilator rollback        # latest run with changes left to undo
+```
+
+Use `sudo t3ossimilator rollback --all` to work backward through all runs. Tools and logins in your home folder stay. Packages may have changed or disappeared from repositories. [Recovery](docs/RECOVERY.md) covers interrupted runs, lost SSH access and using `recover.sh` from any Linux live USB.
+
+## Slim down
+
+```sh
+sudo t3ossimilator slim
+```
+
+This lists candidates, signs of use and dependent packages. It removes nothing. Choose removals in guided mode or [configure them](docs/CONFIG.md). Every package in the proposed removal needs approval. Protected packages include core boot, network, SSH, sudo, login and container components, detected remote access tools and packages selected by modules. Check for anything you rely on that detection could miss.
+
+## Repeat the setup on another PC
+
+Copy `/etc/t3ossimilator/config.toml` to the next PC as `pc.toml`. Check the account, approvals and removal list. Install the CLI there or use the downloaded executable with `./` before its name. Make a fresh plan on that machine.
 
 ```sh
 t3ossimilator plan --config pc.toml --out plan.json
-sudo t3ossimilator apply --config pc.toml --plan plan.json --yes   # stops if the changes are not the ones in plan.json
+sudo t3ossimilator apply --config pc.toml --plan plan.json --yes
 sudo t3ossimilator verify
 ```
 
-Run `apply` again at any time. It changes only what is not right yet. What you changed yourself after a run stays as you
-made it, and the plan says so. [All settings](docs/CONFIG.md)
+Read the plan before running the second line. The second command skips the final question. If the plan digest changes, apply stops. Review a new plan with sudo if file permissions hid details. Run apply again to check for outstanding work. [Configuration](docs/CONFIG.md) explains how local edits affect the next run.
 
-## Remove what you do not use
-
-```sh
-sudo t3ossimilator slim       # lists candidates, with everything that depends on them, and signs that you use them
-```
-
-It removes nothing by itself. You approve each package by name, and a package that you did not name stops the removal.
-The kernel, boot loader, network, SSH, other remote access, login screen, sudo, containers and the programs of the chosen modules are
-protected, whatever you approve. Configuration files stay, so a rollback brings the packages back as they were.
-
-## Undo
-
-```sh
-t3ossimilator status                  # the earlier runs
-sudo t3ossimilator rollback           # undo the last run
-sudo t3ossimilator rollback --all     # undo everything
-```
-
-When SSH or the firewall changes, the old settings come back after 5 minutes, unless you open a new connection and run
-`sudo t3ossimilator confirm`. If the PC does not start at all, [Recovery](docs/RECOVERY.md) has a script that needs only `sh`.
-
-## More
-
-- [Settings](docs/CONFIG.md), [Recovery](docs/RECOVERY.md), [Security choices](docs/SECURITY-CHOICES.md)
-- [What was tested](docs/TESTED.md), and what was not
-- [Another distribution, or a new module](docs/EXTENDING.md)
-- [Changes that this project makes to files of t3os](docs/upstream.patch)
-- [MIT license](LICENSE), and [the licenses of what is inside](THIRD_PARTY.md)
-
-t3ossimilator sends nothing to anybody. It downloads packages and installers from the places that the plan names.
+[Home page](https://jhammond045.github.io/t3ossimilator/) · [Contribute](docs/CONTRIBUTING.md) · [Add a module or distribution](docs/EXTENDING.md) · [Report a security issue](SECURITY.md) · [Upstream changes](docs/upstream.patch) · [MIT license](LICENSE) · [Third-party licenses](THIRD_PARTY.md)
