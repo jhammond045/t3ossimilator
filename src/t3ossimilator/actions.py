@@ -561,21 +561,24 @@ def undo_install(ctx: Context, run: Run, record: dict, protected: set, force: bo
     before = {line.split(" ")[0] for line in (run.folder / "packages.txt").read_text().splitlines()}
     added = record.get("added", [n for n in record.get("planned", []) if n not in before])
     names = [n for n in added if n in installed]
-    kept = []
-    while names:
-        preview = ctx.packages.preview_remove(names)
-        if preview.error:
-            return f"cannot remove the packages that the run installed: {preview.error}"
-        blocked = (set(preview.remove) - set(added)) | (set(preview.remove) & protected)
-        if not blocked:
-            ctx.packages.remove(names)
-            break
-        # Something that the run did not install needs one of them. Keep that one, one at a time.
-        guilty = [n for n in names if set(ctx.packages.preview_remove([n]).remove) & blocked]
-        if not guilty:
-            return f"other packages need these, so they stay: {' '.join(names)}"
-        kept += guilty
-        names = [n for n in names if n not in guilty]
+
+    def blocked(some: list) -> set:
+        """What must stay and would go with these: packages from before the run or from later, and what is in use."""
+        gone = set(ctx.packages.preview_remove(some).remove)
+        return (gone - set(added)) | (gone & protected)
+
+    def guilty(some: list) -> list:
+        # Halves, because a preview takes a second and a run can add hundreds of packages.
+        if not some or not blocked(some):
+            return []
+        middle = len(some) // 2
+        return guilty(some[:middle]) + guilty(some[middle:]) if middle else some
+    if names and (problem := ctx.packages.preview_remove(names).error):
+        return f"cannot remove the packages that the run installed: {problem}"
+    kept = guilty(names)
+    names = [n for n in names if n not in kept]
+    if names:
+        ctx.packages.remove(names)
     return f"still needed, so they stay: {' '.join(kept)}" if kept else ""
 
 

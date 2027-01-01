@@ -133,12 +133,16 @@
   "etc/xdg/t3os/openbox-menu.xml": {
    "source": "stick/root/etc/xdg/t3os/openbox-menu.xml",
    "sha256": "4bdeb465bcda6af10231e5ad7e6d270a28bb654616d045aa86f7f8d062135a62",
-   "mode": "644"
+   "mode": "644",
+   "patched": "this PC is not a t3os install, so its menu does not carry that name",
+   "payload_sha256": "4341ec772c4eb9f53d37ec855102ed1ea4bbd1f94cfc510a98595733372ed37c"
   },
   "etc/xdg/t3os/tint2rc": {
    "source": "stick/root/etc/xdg/t3os/tint2rc",
    "sha256": "fbf393812047af0814440d4d7e342fcea246949e87afbb72b8cb8d45424f8944",
-   "mode": "644"
+   "mode": "644",
+   "patched": "this PC is not a t3os install, so its menu does not carry that name",
+   "payload_sha256": "9132808725d6dcb9d26344b44a2aa70c7f8709495083226915074399f4edd446"
   },
   "usr/local/bin/google-chrome": {
    "source": "stick/root/usr/local/bin/google-chrome",

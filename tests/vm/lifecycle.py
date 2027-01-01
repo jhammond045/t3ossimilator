@@ -113,7 +113,7 @@ class Test:
         """What an agent uses, over plain SSH as the user."""
         r = self.as_dev("for t in git gh jq rg fd tmux claude codex t3 node bun uv; do command -v $t >/dev/null || echo missing $t; done")
         self.check(f"plain SSH finds the tools {when}", r.returncode == 0 and not r.stdout.strip(), r.stdout + r.stderr)
-        r = self.as_dev("systemctl --user is-active t3code.service; curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:3773/; echo; ss -Htln 'sport = :3773'")
+        r = self.as_dev("for i in $(seq 45); do curl -s -o /dev/null --max-time 5 http://127.0.0.1:3773/ && break; sleep 2; done; systemctl --user is-active t3code.service; curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:3773/; echo; ss -Htln 'sport = :3773'")
         self.check(f"T3 Code answers, only on this PC {when}", r.stdout.startswith("active\n") and "0.0.0.0:3773" not in r.stdout and "*:3773" not in r.stdout and "\n000" not in r.stdout, r.stdout + r.stderr)
         r = self.as_dev("python3 - <<'PY'\n" + AGENT + "\nPY")
         (self.out / f"agent-{when.replace(' ', '-')}.log").write_text(r.stdout[-4000:] + r.stderr)

@@ -29,7 +29,7 @@ wm_menu = 1
 
 # The t3os menu: the agent screens, the browser and a terminal (the same as Super+A).
 button = new
-button_text = t3os
+button_text = menu
 button_font = Special Gothic Expanded One 15px
 button_font_color = #ffffff 100
 button_padding = 12 0

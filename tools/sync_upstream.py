@@ -150,6 +150,12 @@ KEEP_MAX = 3  #"""),
              'for browser in google-chrome-stable chromium chromium-browser; do\n'
              '  [ ! -x "/usr/bin/$browser" ] || exec "/usr/bin/$browser" "$@"\ndone\n'
              'echo "google-chrome: no Chrome or Chromium is installed" >&2\nexit 127')]),
+    "etc/xdg/t3os/tint2rc": (
+        "this PC is not a t3os install, so its menu does not carry that name", [
+            ("button_text = t3os\n", "button_text = menu\n")]),
+    "etc/xdg/t3os/openbox-menu.xml": (
+        "this PC is not a t3os install, so its menu does not carry that name", [
+            ('label="t3os"', 'label="agent screens"'), ("click t3os in the bar", "click menu in the bar")]),
     "usr/local/lib/t3os/panel": (
         "ImageMagick 6 has no `magick`; no t3os artwork, so the background is a plain color", [
             ("art=/usr/local/share/t3os\n",

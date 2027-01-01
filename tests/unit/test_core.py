@@ -149,6 +149,23 @@ class Runs(PC):
         self.assertIn("git", self.packages.have)
         self.assertNotIn("jq", self.packages.have)
 
+    def test_rollback_of_many_packages_asks_seldom(self):
+        many = [f"lib{i}-dev" for i in range(400)]
+        self.packages.source.update({n: "1" for n in many})
+        engine = self.engine(enable=["base-tools"])
+        engine.distro.packages["base"] = ["libc6-dev", *many]
+        self.packages.source["libc6-dev"] = "1"
+        run, _ = engine.apply(engine.plan(), lambda t: None)
+        self.packages.needs["editor"] = ["lib7-dev"]  # a package from before the run needs it now
+        asked = []
+        real = self.packages.preview_remove
+        self.packages.preview_remove = lambda names: asked.append(1) or real(names)
+        left, _ = self.engine().rollback([run], set(), lambda t: None)
+        self.assertLess(len(asked), 30)
+        self.assertEqual([n for n in many if n in self.packages.have], ["lib7-dev"])
+        self.assertNotIn("libc6-dev", self.packages.have)
+        self.assertIn("editor", self.packages.have)
+
     def test_risks_wait_for_an_approval(self):
         for name, risk in (("sudo-nopasswd", "security-sudo"), ("awake", "always-on"), ("crash-restart", "restarts")):
             plan = self.engine(enable=[name]).plan()

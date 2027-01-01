@@ -4,6 +4,7 @@ import json
 import os
 import time
 from dataclasses import dataclass
+from typing import Callable
 
 from t3ossimilator.modules import SCREEN_UNITS, selected
 from t3ossimilator.planner import KEEP, OK, WAIT, Engine
@@ -64,12 +65,24 @@ def live(engine: Engine, on: set) -> list[Check]:
         check("firewall rules", "reject" in t.run("nft", "list", "table", "inet", "t3os").out, "the table inet t3os is not loaded")
     if "userns" in on:
         check("user namespaces", t.run_as(engine.user, "unshare -Ur true").ok, "unprivileged user namespaces do not work")
+    if "t3code" in on and os.geteuid() in (0, engine.user.uid):
+        def answers() -> bool:
+            return t.run("curl", "-s", "-o", "/dev/null", "--max-time", "5", "http://127.0.0.1:3773/").ok
+        check("T3 Code answers", patient(answers), "nothing answers on http://127.0.0.1:3773. See: journalctl --user -u t3code")
     if "screens" in on:
         out.append(screen(engine, engine.user))
     last = engine.history.runs()[-1:] if os.geteuid() == 0 else []
     if last and any(l.get("restart") for l in last[0].plan.get("steps", []) if l["status"] == "change") and not restarted(last[0].folder):
         out.append(Check("restart", WARN, "some changes count only after a restart of the PC"))
     return out
+
+
+def patient(works: Callable[[], bool], seconds: int = 90) -> bool:
+    """Tries again for a while: after a start of the PC, the services of the user need up to a minute."""
+    end = time.monotonic() + seconds
+    while not (good := works()) and time.monotonic() < end:
+        time.sleep(2)
+    return good
 
 
 def restarted(folder) -> bool:
@@ -81,7 +94,11 @@ def screen(engine: Engine, user: User) -> Check:
     """Asks the MCP server for a screenshot of a new private screen, as an agent does."""
     if os.geteuid() not in (0, user.uid):
         return Check("agent screen", SKIP, "needs root")
-    units = engine.target.run_as(user, "systemctl --user is-active " + " ".join(SCREEN_UNITS), timeout=20).out.split()
+    units: list[str] = []
+    def started() -> bool:
+        units[:] = engine.target.run_as(user, "systemctl --user is-active " + " ".join(SCREEN_UNITS), timeout=20).out.split()
+        return not {"activating", "inactive"} & set(units)
+    patient(started)
     if units != ["active"] * len(SCREEN_UNITS):
         return Check("agent screen", FAIL, f"services: {dict(zip(SCREEN_UNITS, units or ['no user manager'] * 4))}")
     messages = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "verify", "version": "1"}}},

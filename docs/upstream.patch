@@ -58,6 +58,27 @@
  table inet t3os {
    set public_tcp { type inet_service; flags interval; elements = { 22 } }     # SSH, keys only
    set public_udp { type inet_service; flags interval; elements = { 41641 } }  # Tailscale
+--- a/stick/root/etc/xdg/t3os/openbox-menu.xml
++++ b/stick/root/etc/xdg/t3os/openbox-menu.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+-<!-- t3os menu: click t3os in the bar, right-click the desktop, or press Super+A. -->
++<!-- t3os menu: click menu in the bar, right-click the desktop, or press Super+A. -->
+ <openbox_menu xmlns="http://openbox.org/3.4/menu">
+-  <menu id="root-menu" label="t3os" execute="t3os-space menu"/>
++  <menu id="root-menu" label="agent screens" execute="t3os-space menu"/>
+ </openbox_menu>
+--- a/stick/root/etc/xdg/t3os/tint2rc
++++ b/stick/root/etc/xdg/t3os/tint2rc
+@@ -29,7 +29,7 @@
+ 
+ # The t3os menu: the agent screens, the browser and a terminal (the same as Super+A).
+ button = new
+-button_text = t3os
++button_text = menu
+ button_font = Special Gothic Expanded One 15px
+ button_font_color = #ffffff 100
+ button_padding = 12 0
 --- a/stick/root/usr/local/bin/google-chrome
 +++ b/stick/root/usr/local/bin/google-chrome
 @@ -19,4 +19,8 @@

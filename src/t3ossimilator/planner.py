@@ -222,7 +222,8 @@ class Engine:
         """Undoes runs, the newest change first. Returns what was left, and what failed."""
         if os.geteuid() != 0:
             raise Problem("changes need root: sudo t3ossimilator rollback")
-        keep = set(slim.protected(self.ctx, self.distro))
+        # Not every protected name: the PC worked without what the run added. Only what somebody uses now.
+        keep = set(slim.in_use(self.ctx)) | self.ctx.packages.essential()
         left, failed = [], []
         for run in sorted(runs, key=lambda r: r.id, reverse=True):
             for record in reversed(run.records()):
