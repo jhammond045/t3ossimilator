@@ -272,7 +272,7 @@ class Test:
 
     def guided(self) -> None:
         """As a person does it: `curl ... | sh` over SSH, the password of sudo, questions, and `confirm` from a second connection."""
-        extra = {"apt": "DEBIAN_FRONTEND=noninteractive apt-get install -y cups >/dev/null 2>&1", "pacman": "pacman -S --noconfirm --needed cups >/dev/null 2>&1"}
+        extra = {"apt": "DEBIAN_FRONTEND=noninteractive apt-get install -y cups >/dev/null 2>&1; systemctl stop cups.service cups.socket cups.path; sleep 2", "pacman": "pacman -S --noconfirm --needed cups >/dev/null 2>&1"}
         self.run("add packages to remove", extra[self.family], must=True)
         self.vm.ssh("mkdir -p /srv/release")
         for source, place in (("/dist/t3ossimilator", "t3ossimilator"), ("/dist/SHA256SUMS", "SHA256SUMS"), ("/site/install.sh", "install.sh")):
@@ -288,10 +288,16 @@ class Test:
             self.check(f"{name} ({time.time() - began:.0f} s)", got == code, f"exit {got}, wanted {code}\n{terminal.all[-2500:]}")
             return " ".join(terminal.all.split())
 
+        def same(name: str) -> None:
+            now, have = self.snapshot()
+            self.check(name, (now, have) == (files, packages), "\n".join([f"{files.get(p)}  ->  {now.get(p)}" for p in sorted({*files, *now}) if files.get(p) != now.get(p)] + sorted(have ^ packages)))
+
         text = session("Enter at every question", line, [("", "\n")], 0)
-        self.check("it ends without a change", "Nothing was changed." in text and self.snapshot() == (files, packages), text[-1500:])
+        self.check("it says that nothing was changed", "Nothing was changed." in text, text[-1500:])
+        same("no file and no package changed")
         text = session("Ctrl-C at a question", line, [("Number", "\x03")], 130)
-        self.check("it stops without a change", "Stopped." in text and self.snapshot() == (files, packages), text[-1500:])
+        self.check("it says that it stopped", "Stopped." in text, text[-1500:])
+        same("again no file and no package changed")
         self.check("the download is gone", not self.vm.ssh("find /tmp -maxdepth 1 -name 'tmp.*' -user dev").stdout.strip())
 
         # Minimal without its packages, and some modules that need an approval. One of them gets a no.

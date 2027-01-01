@@ -28,7 +28,7 @@ The groups are `base`, `tools`, `dev-needs`, `screens`, `chrome`, `electron`, `r
 To contribute a definition, move it to `src/t3ossimilator/data/distros/`. Add a distribution column to `data/parity.toml`, an image in `tests/vm/images.sh` and an entry in `IMAGES` in `tests/vm/lifecycle.py`. From the repository root, replace `NAME` with the test image ID and run the [VM suite](CONTRIBUTING.md#test).
 
 ```sh
-tests/vm/run.sh NAME:standard NAME:full NAME:slim
+tests/vm/run.sh NAME:standard NAME:full NAME:guided NAME:slim
 ```
 
 List only versions that passed in `tested`.

@@ -25,7 +25,7 @@ python3 tools/sync_upstream.py --check && python3 tools/parity.py --check
 Test system changes in disposable VMs. Never test on a PC you depend on. Build first, then run the scenarios you need.
 
 ```sh
-tests/vm/run.sh debian:standard debian:full debian:slim debian:wifi ubuntu:standard arch:standard omarchy:standard
+tests/vm/run.sh debian:standard debian:full debian:guided debian:slim debian:wifi ubuntu:standard arch:standard omarchy:standard
 ```
 
 You need Docker and `/dev/kvm`. Allow at least 9 GB of free disk and roughly 3 GB of memory per job. The runner defaults to two jobs. Use `JOBS=1` for one at a time.
